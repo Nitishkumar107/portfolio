@@ -126,7 +126,7 @@ export default async function ProjectPage({ params }: Params) {
     (project.results?.length ?? 0) > 0;
 
   return (
-    <main className="container mx-auto max-w-5xl px-6 py-12 md:py-20">
+    <article className="container mx-auto max-w-5xl px-6 py-12 md:py-20">
       <Link
         href="/#projects"
         className="mb-10 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
@@ -369,7 +369,7 @@ export default async function ProjectPage({ params }: Params) {
           </div>
         </section>
       )}
-    </main>
+    </article>
   );
 }
 

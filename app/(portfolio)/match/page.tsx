@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export default async function MatchPage() {
   const { contact, name } = await getResumeData();
   return (
-    <main className="container mx-auto max-w-4xl px-6 py-12 md:py-20">
+    <div className="container mx-auto max-w-4xl px-6 py-12 md:py-20">
       <header className="mb-10 space-y-4">
         <p className="text-sm font-medium uppercase tracking-widest text-primary">
           For recruiters and hiring managers
@@ -35,6 +35,6 @@ export default async function MatchPage() {
           firstName={name.split(" ")[0] || "me"}
         />
       </div>
-    </main>
+    </div>
   );
 }

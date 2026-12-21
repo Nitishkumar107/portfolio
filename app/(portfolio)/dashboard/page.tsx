@@ -58,7 +58,7 @@ export default async function DashboardPage() {
   ];
 
   return (
-    <main className="container mx-auto max-w-6xl px-6 py-12">
+    <div className="container mx-auto max-w-6xl px-6 py-12">
       <h1 className="text-3xl font-bold tracking-tight">Leads</h1>
       <p className="mt-1 text-sm text-muted-foreground">
         Private Sanity dataset “{LEADS_DATASET}”, newest first.
@@ -302,6 +302,6 @@ export default async function DashboardPage() {
           );
         })}
       </ul>
-    </main>
+    </div>
   );
 }

@@ -79,7 +79,7 @@ const CHOICES = [
 
 export default function HowItWorksPage() {
   return (
-    <main className="container mx-auto max-w-5xl px-6 py-12 md:py-20">
+    <div className="container mx-auto max-w-5xl px-6 py-12 md:py-20">
       <header className="mb-12 space-y-4">
         <p className="text-sm font-medium uppercase tracking-widest text-primary">
           How this site works
@@ -164,6 +164,6 @@ export default function HowItWorksPage() {
           .
         </p>
       </section>
-    </main>
+    </div>
   );
 }

@@ -110,7 +110,7 @@ export default async function PitchPage({ params, searchParams }: Props) {
     : null;
 
   return (
-    <main className="container mx-auto max-w-5xl px-6 py-12 md:py-20">
+    <div className="container mx-auto max-w-5xl px-6 py-12 md:py-20">
       {owner && (
         <p className="mb-6 rounded-xl border border-primary/40 bg-primary/5 px-4 py-2 text-sm">
           Owner view: your visits are not tracked. {pitch.opens?.length ?? 0}{" "}
@@ -232,6 +232,6 @@ export default async function PitchPage({ params, searchParams }: Props) {
           with another role.
         </p>
       </section>
-    </main>
+    </div>
   );
 }

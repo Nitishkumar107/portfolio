@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function ArchitectPage() {
   return (
-    <main className="container mx-auto max-w-5xl px-6 py-12 md:py-20">
+    <div className="container mx-auto max-w-5xl px-6 py-12 md:py-20">
       <header className="mb-10 space-y-4">
         <p className="text-sm font-medium uppercase tracking-widest text-primary">
           AI solution architect
@@ -39,6 +39,6 @@ export default function ArchitectPage() {
         }}
         calLink={process.env.NEXT_PUBLIC_CALCOM_LINK ?? ""}
       />
-    </main>
+    </div>
   );
 }
