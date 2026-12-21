@@ -53,7 +53,7 @@ const MAPPING: [string, string, string][] = [
   ],
   [
     "Capacity",
-    "Priority queue: voice, then chat, then demos, then background jobs; models swapped on demand when VRAM is short",
+    "Two answers generated at once (flash attention, 8-bit KV cache); priority queue: voice, then chat, then demos, then background jobs; models swapped on demand when VRAM is short",
     "Multi-tenant scheduling on shared GPUs",
   ],
 ];

@@ -161,10 +161,12 @@ async def _warm_up() -> None:
         await http.post(f"{settings.ollama_url}/api/generate", json={"model": settings.model_for("vision"), "keep_alive": 0}, timeout=60)
     except Exception as exc:  # noqa: BLE001
         log.debug("vision unload at startup: %s", exc)
+    # Chat model first: with OLLAMA_NUM_PARALLEL=2 Ollama's memory estimate for the 14B is high
+    # enough that loading it last evicts the small models; loaded after it, they fit beside it.
     for model, path, body in (
+        (settings.model_for("chat"), "/api/chat", {"messages": [{"role": "user", "content": "hi"}], "stream": False, "think": False, "options": {"num_predict": 1}}),
         (settings.model_for("embed"), "/api/embed", {"input": "warm up"}),
         (settings.model_for("guard"), "/api/chat", {"messages": [{"role": "user", "content": "hi"}], "stream": False}),
-        (settings.model_for("chat"), "/api/chat", {"messages": [{"role": "user", "content": "hi"}], "stream": False, "think": False, "options": {"num_predict": 1}}),
     ):
         try:
             await http.post(f"{settings.ollama_url}{path}", json={"model": model, "keep_alive": -1, **body}, timeout=300)
