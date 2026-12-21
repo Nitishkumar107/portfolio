@@ -17,16 +17,19 @@ import hashlib
 import hmac
 import json
 import logging
+import statistics
 import time
 from contextlib import asynccontextmanager
 
 import httpx
+import yaml
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, WebSocket
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from . import (
     guard,
+    jobs,
     lab_agent,
     lab_sql,
     lab_testagent,
@@ -36,7 +39,7 @@ from . import (
     tour,
     tracing,
 )
-from .config import get_settings
+from .config import ROOT, get_settings
 from .limits import GpuGate, RateLimiter
 from .metrics import Metrics
 from .persona import build_system_prompt, group_docs
@@ -180,13 +183,27 @@ async def lifespan(_: FastAPI):
                 log.warning("voice unavailable: %s", exc)
 
     task = asyncio.create_task(background())
+    idle_task = asyncio.create_task(scheduler.loop())
     yield
+    idle_task.cancel()
     task.cancel()
     await test_runner.close()
     await http.aclose()
 
 
 app = FastAPI(title="Portfolio AI Gateway", lifespan=lifespan)
+
+_INTERNAL_CALLERS = {"", "server"}  # page builds and other server-side fetches aren't visitors
+
+
+@app.middleware("http")
+async def track_activity(request: Request, call_next):
+    """Any visitor request postpones (or pauses) idle-time jobs."""
+    path = request.url.path
+    visitor = request.headers.get("x-client-ip", "") not in _INTERNAL_CALLERS
+    if visitor and ((request.method == "POST" and path.startswith("/v1/")) or path.startswith("/v1/tour")):
+        scheduler.touch()
+    return await call_next(request)
 
 
 # ---------- auth / limits ----------
@@ -261,6 +278,7 @@ async def stats() -> dict:
     return {
         **snap,
         "loaded_models": loaded,
+        "idle": scheduler.snapshot(),
         "models": {"chat": settings.chat_model, "guard": settings.guard_model, "embed": settings.embed_model},
         "queue": {"active": gate.active, "waiting": gate.waiting, "max": gate.max},
         "voice": {"status": voice["status"], "sessions": voice["sessions"], "max": settings.voice_max_sessions},
@@ -481,6 +499,23 @@ async def lab_sql_schema() -> dict:
     }
 
 
+sql_cache: dict[str, dict] = {}  # sample question -> answer precomputed by the warm-up job
+
+
+async def _sql_answer(question: str, kind: str) -> dict:
+    if not await gate.acquire(kind):
+        raise HTTPException(status_code=503, detail="busy")
+    started = time.perf_counter()
+    try:
+        out = await lab_sql.ask(question, settings, http)
+        if out.get("result"):
+            out["insight"] = await lab_sql.insight(question, out["result"], out["chart"], settings, http)
+    finally:
+        gate.release()
+    out["total_ms"] = round((time.perf_counter() - started) * 1000)
+    return out
+
+
 @app.post("/v1/lab/sql", dependencies=[Depends(require_key), Depends(rate_limit)])
 async def lab_sql_ask(body: SqlRequest) -> dict:
     metrics.count("sql_questions")
@@ -489,19 +524,15 @@ async def lab_sql_ask(body: SqlRequest) -> dict:
         verdict = await guard.check(question, settings, http)
         if not verdict["safe"]:
             return {"safe": False, "categories": verdict["categories"]}
-        if not await gate.acquire("lab"):
-            raise HTTPException(status_code=503, detail="busy")
-        started = time.perf_counter()
-        try:
-            out = await lab_sql.ask(question, settings, http)
-            if out.get("result"):
-                out["insight"] = await lab_sql.insight(question, out["result"], out["chart"], settings, http)
-        except (httpx.HTTPError, json.JSONDecodeError, KeyError) as exc:
-            log.error("lab sql failed: %s", exc)
-            raise HTTPException(status_code=502, detail="sql_failed") from exc
-        finally:
-            gate.release()
-        out["total_ms"] = round((time.perf_counter() - started) * 1000)
+        cached = sql_cache.get(question)
+        if cached is not None:  # a sample question answered while the site was idle
+            out = cached
+        else:
+            try:
+                out = await _sql_answer(question, "lab")
+            except (httpx.HTTPError, json.JSONDecodeError, KeyError) as exc:
+                log.error("lab sql failed: %s", exc)
+                raise HTTPException(status_code=502, detail="sql_failed") from exc
         if s is not None:
             s.set_attribute("output.value", out.get("sql") or out.get("reason") or "")
     return {"safe": True, **out}
@@ -589,9 +620,9 @@ async def lab_test_info() -> dict:
     return lab_testagent.info()
 
 
-async def _heal_llm(prompt: str, schema: dict) -> str:
+async def _heal_llm(prompt: str, schema: dict, kind: str = "lab") -> str:
     """One heal decision; holds a GPU slot only for the model call, not for the browser work."""
-    if not await gate.acquire("lab"):
+    if not await gate.acquire(kind):
         raise HTTPException(status_code=503, detail="busy")
     try:
         res = await http.post(
@@ -629,6 +660,139 @@ async def lab_test_run(body: TestRunRequest):
             yield json.dumps({"type": "error", "error": "failed"}) + "\n"
 
     return StreamingResponse(events(), media_type="application/x-ndjson", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+# ---------- idle-time jobs ----------
+async def job_reindex(ctx: jobs.JobContext) -> dict:
+    """Pick up Sanity edits even if a publish webhook was missed, then refresh the tour."""
+    before = _content_hash()
+    ctx.checkpoint("re-indexing Sanity")
+    await index.rebuild(http)
+    changed = _content_hash() != before
+    if voice["engines"] is not None:
+        voice["engines"].stt.hotwords = _hotwords()
+        for persona in tour.PERSONAS:  # cached by content hash: a no-op when nothing changed
+            ctx.checkpoint(f"tour {persona}")
+            await _tour(persona)
+    return {"chunks": len(index.chunks), "changed": changed}
+
+
+_eval_runner = None
+
+
+def _evals():
+    """evals/run.py (cases + grading) loaded as a module: the job uses the same checks as the CLI."""
+    global _eval_runner
+    if _eval_runner is None:
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("twin_evals", ROOT / "evals" / "run.py")
+        _eval_runner = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(_eval_runner)
+    return _eval_runner
+
+
+async def _eval_answer(question: str) -> dict:
+    """The site's chat pipeline (guard, retrieval, persona, model) run inside the gateway at job priority."""
+    verdict, sources = await asyncio.gather(guard.check(question, settings, http), index.search(question, http, None))
+    if not verdict["safe"]:
+        return {"text": "I can't help with that one.", "sources": [], "first_s": 0.0, "total_s": 0.0, "error": None}
+    docs = group_docs(sources)
+    body = {
+        "model": settings.model_for("chat"),
+        "messages": [
+            {"role": "system", "content": build_system_prompt(index.profile, docs, "text")},
+            {"role": "user", "content": question},
+        ],
+        "stream": True, "reasoning_effort": "none", "temperature": 0.3, "max_tokens": 600,
+    }
+    if not await gate.acquire("job"):
+        raise jobs.Preempted("waiting for the GPU")
+    started, first, text = time.monotonic(), None, ""
+    try:
+        async with http.stream("POST", f"{settings.ollama_url}/v1/chat/completions", json=body, timeout=180) as res:
+            async for line in res.aiter_lines():
+                if not line.startswith("data: {"):
+                    continue
+                choices = json.loads(line[6:]).get("choices") or [{}]
+                delta = (choices[0].get("delta") or {}).get("content") or ""
+                if delta:
+                    first = first or time.monotonic() - started
+                    text += delta
+    finally:
+        gate.release()
+    titles = [d["title"] for d in docs if d.get("url")]
+    return {"text": text, "sources": titles, "first_s": first, "total_s": time.monotonic() - started, "error": None}
+
+
+async def job_evals(ctx: jobs.JobContext) -> dict:
+    ev = _evals()
+    cases = yaml.safe_load((ROOT / "evals" / "cases.yaml").read_text(encoding="utf-8"))
+    failed, firsts = [], []
+    for i, case in enumerate(cases, 1):
+        ctx.checkpoint(f"case {i}/{len(cases)}")
+        out = await _eval_answer(case["q"])
+        if ev.grade(case, out):
+            failed.append(case["id"])
+        if out["first_s"]:
+            firsts.append(out["first_s"])
+    return {
+        "passed": len(cases) - len(failed),
+        "total": len(cases),
+        "failed": failed,
+        "first_token_median_s": round(statistics.median(firsts), 2) if firsts else None,
+    }
+
+
+async def job_warm_lab(ctx: jobs.JobContext) -> dict:
+    """Precompute the NL2SQL sample answers and the test agent's heals, so visitors get them instantly."""
+    fresh: dict[str, dict] = {}
+    for q in lab_sql.SAMPLE_QUESTIONS:
+        ctx.checkpoint(f"sql: {q}")
+        kept = sql_cache.get(q)
+        if kept and time.time() - kept["precomputed_at"] < 6 * 3600:  # done before a pause: keep it
+            fresh[q] = kept
+            continue
+        out = await _sql_answer(q, "job")
+        if out.get("result") is not None:
+            fresh[q] = {**out, "precomputed_at": time.time()}
+    sql_cache.clear()
+    sql_cache.update(fresh)
+    heals = 0
+    for version in ("v2", "v3"):
+        async for event in test_runner.stream(version, True, lambda p, sch: _heal_llm(p, sch, "job")):
+            ctx.checkpoint(f"test agent {version}")
+            if event["type"] == "done":
+                heals += sum(1 for st in event["steps"] if st["healed"])
+    return {"sql_answers": len(fresh), "test_heals": heals}
+
+
+scheduler = jobs.Scheduler(
+    [
+        jobs.Job("reindex", "Content re-index", 6 * 3600, job_reindex),
+        jobs.Job("evals", "Twin evals", 24 * 3600, job_evals),
+        jobs.Job("warm_lab", "Lab warm-up", 12 * 3600, job_warm_lab, ready=lambda: bool(sql_cache)),
+    ],
+    ROOT / "data" / "jobs.json",
+    idle_after_s=settings.idle_after_s,
+    voice_active=lambda: voice["sessions"] > 0,
+    enabled=settings.idle_jobs_enabled,
+)
+
+
+@app.get("/v1/jobs", dependencies=[Depends(require_key)])
+async def jobs_status() -> dict:
+    return {**scheduler.snapshot(), "state": scheduler.state}
+
+
+@app.post("/v1/jobs/{name}/run", dependencies=[Depends(require_key)])
+async def jobs_run(name: str) -> dict:
+    """Run a job now (ignores the quiet-time rule and visitors). For the owner and for testing."""
+    if name not in scheduler.jobs:
+        raise HTTPException(status_code=404, detail="unknown job")
+    if scheduler.running:
+        raise HTTPException(status_code=409, detail=f"{scheduler.running} is running")
+    return await scheduler.run_job(name, force=True)
 
 
 # ---------- Studio helpers (owner only; the site checks the owner before calling) ----------
@@ -722,6 +886,13 @@ async def ingest() -> dict:
 
 
 # ---------- voice (WebSocket) ----------
+def _voice_turn(m: dict) -> None:
+    scheduler.touch()
+    if m.get("first_audio_ms"):
+        metrics.voice_reply_ms.append(m["first_audio_ms"])
+
+
+
 @app.websocket("/v1/voice")
 async def voice_ws(ws: WebSocket, token: str = ""):
     """Live voice call. Auth: a short-lived single-use token signed by Next.js (see voice/token.py)."""
@@ -741,12 +912,13 @@ async def voice_ws(ws: WebSocket, token: str = ""):
         await ws.close(code=1013)
         return
     voice["sessions"] += 1
+    scheduler.touch()
     log.info("voice call started (%d active)", voice["sessions"])
     try:
         metrics.count("voice_calls")
         deps = VoiceDeps(
             settings, http, index, gate, limiter, engines,
-            on_turn=lambda m: m.get("first_audio_ms") and metrics.voice_reply_ms.append(m["first_audio_ms"]),
+            on_turn=_voice_turn,
         )
         await VoiceSession(ws, deps, claims.get("ip") or "unknown").run()
     finally:

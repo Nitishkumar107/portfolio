@@ -1,6 +1,14 @@
 "use client";
 
-import { Activity, Cpu, Gauge, MessageSquare, Mic, Timer } from "lucide-react";
+import {
+  Activity,
+  Cpu,
+  Gauge,
+  MessageSquare,
+  Mic,
+  Moon,
+  Timer,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 
 type Stats = {
@@ -23,7 +31,74 @@ type Stats = {
   queue?: { active: number; waiting: number; max: number };
   voice?: { status: string; sessions: number; max: number };
   index?: { chunks: number; updated_at?: string | null };
+  idle?: {
+    idle_for_s: number;
+    idle_after_s: number;
+    running: string | null;
+    jobs: {
+      name: string;
+      title: string;
+      every_h: number;
+      last_ok: number | null;
+      last_status: "ok" | "preempted" | "error" | null;
+      summary: Record<string, unknown> | null;
+    }[];
+  };
 };
+
+const ago = (t: number) => {
+  const s = Math.max(0, Date.now() / 1000 - t);
+  if (s < 90) return "just now";
+  if (s < 5400) return `${Math.round(s / 60)} min ago`;
+  if (s < 129600) return `${Math.round(s / 3600)} h ago`;
+  return `${Math.round(s / 86400)} d ago`;
+};
+
+function jobSummary(name: string, s: Record<string, unknown>): string {
+  if (name === "evals") {
+    const failed = (s.failed as string[] | undefined) ?? [];
+    return `${s.passed}/${s.total} answers passed${failed.length ? ` (failing: ${failed.join(", ")})` : ""}${s.first_token_median_s ? ` · first token ${s.first_token_median_s} s` : ""}`;
+  }
+  if (name === "reindex")
+    return `${s.chunks} chunks · ${s.changed ? "picked up new content" : "already up to date"}`;
+  if (name === "warm_lab")
+    return `${s.sql_answers} NL2SQL sample answers and ${s.test_heals} test heals ready`;
+  return "done";
+}
+
+function IdleJobs({ idle }: { idle: NonNullable<Stats["idle"]> }) {
+  const quietMin = Math.floor(idle.idle_for_s / 60);
+  const status = idle.running
+    ? `Running now: ${idle.jobs.find((j) => j.name === idle.running)?.title ?? idle.running}`
+    : idle.idle_for_s >= idle.idle_after_s
+      ? `Quiet for ${quietMin} min: jobs may run`
+      : `Last visitor ${quietMin < 1 ? "under a minute" : `${quietMin} min`} ago: jobs wait for ${Math.round(idle.idle_after_s / 60)} quiet minutes`;
+  return (
+    <div className="rounded-2xl border p-4">
+      <p className="flex items-center gap-2 text-xs uppercase tracking-wide text-muted-foreground">
+        <Moon className="h-3.5 w-3.5" /> Background jobs
+      </p>
+      <p className="mt-2 text-sm">{status}</p>
+      <ul className="mt-3 space-y-1.5 text-sm">
+        {idle.jobs.map((j) => (
+          <li key={j.name} className="flex flex-wrap gap-x-2">
+            <span className="font-medium">{j.title}</span>
+            <span className="text-muted-foreground">
+              {j.last_ok && j.summary
+                ? `${jobSummary(j.name, j.summary)} · ${ago(j.last_ok)}`
+                : "not run yet"}
+              {` · every ${j.every_h} h`}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-xs text-muted-foreground">
+        They use the GPU at the lowest priority and pause the moment a visitor
+        arrives.
+      </p>
+    </div>
+  );
+}
 
 const uptime = (s: number) => {
   const d = Math.floor(s / 86400);
@@ -174,6 +249,7 @@ export function LiveStats() {
           ) : null}
         </div>
       )}
+      {stats.idle && <IdleJobs idle={stats.idle} />}
     </div>
   );
 }

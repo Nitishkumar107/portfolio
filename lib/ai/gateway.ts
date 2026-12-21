@@ -233,6 +233,8 @@ export type SqlAnswer =
       insight: string | null;
       repaired: { sql: string; error: string }[];
       total_ms: number;
+      /** Set when a sample question was answered by the idle-time warm-up job. */
+      precomputed_at?: number;
     };
 
 export type SqlSchema = {

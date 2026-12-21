@@ -112,6 +112,14 @@ owner only (everyone else gets a 404).
   bugs and never healed; no confident match means the step fails. Heals are remembered for 24 h when
   the page and step are identical, so repeat runs need no model calls. Steps stream to the page as
   NDJSON, and the run ends with a YAML patch for review.
+- **Idle-time jobs** (`gateway/jobs.py`): run only after `IDLE_AFTER_S` (default 600 s) with no visitor
+  requests and no voice call, use the GPU at the lowest priority, and stop at their next checkpoint
+  when a visitor arrives (retried in the next quiet window). *Content re-index* (6 h) catches Sanity
+  edits whose webhook was missed and refreshes the tour; *Twin evals* (24 h) run `evals/cases.yaml`
+  through the chat pipeline inside the gateway; *Lab warm-up* (12 h) precomputes the NL2SQL sample
+  answers (shown as precomputed) and the test agent's heals. Results are in `data/jobs.json`, on
+  `/how-it-works` and at `GET /v1/jobs`; `POST /v1/jobs/{name}/run` runs one now. `IDLE_JOBS_ENABLED=false`
+  turns them off.
 - **`/how-it-works`**: architecture, the enterprise mapping table and live gateway numbers
   (`GET /v1/stats` through `/api/ai/stats`): first-token time once a chat reaches the GPU, queue wait,
   tokens/s, voice reply time, today's counts, VRAM and loaded models.

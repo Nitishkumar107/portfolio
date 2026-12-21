@@ -48,6 +48,10 @@ class Settings(BaseSettings):
     # Lab test agent: Playwright browser channel. "chrome" uses the installed Chrome;
     # "" uses Playwright's bundled Chromium (uv run playwright install chromium).
     lab_browser_channel: str = "chrome"
+
+    # Idle-time jobs (re-index, evals, Lab warm-up): only after this many seconds without visitors
+    idle_jobs_enabled: bool = True
+    idle_after_s: float = 600.0
     rate_limit_requests: int = 30
     rate_limit_window_s: int = 600
     max_tokens: int = 700

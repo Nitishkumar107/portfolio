@@ -191,6 +191,9 @@ function Answer({ answer, question }: { answer: Ok; question: string }) {
           {result.truncated ? "+" : ""} row
           {result.rows.length === 1 ? "" : "s"} · query {result.ms} ms · total{" "}
           {(answer.total_ms / 1000).toFixed(1)} s on my GPU
+          {answer.precomputed_at
+            ? ", precomputed while the site was quiet"
+            : ""}
         </p>
       </header>
 
