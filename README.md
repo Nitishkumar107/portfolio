@@ -166,11 +166,11 @@ owner only (everyone else gets a 404).
 
   | | 1 slot | 2 slots |
   |---|---|---|
-  | First word, p50 / max | 10.8 s / 13.8 s | 5.5 s / 12.2 s |
-  | Full answer, p50 / max | 13.0 s / 16.5 s | 9.0 s / 14.9 s |
+  | First word, p50 / max | 10.8 s / 13.8 s | 5.5 s / 10.2 s |
+  | Full answer, p50 / max | 13.0 s / 16.5 s | 9.0 s / 14.1 s |
   | Queue wait, p50 | 10.0 s | 5.1 s |
-  | Tokens/s per answer | 43.5 | 31.2 |
-  | Whole test | 57.8 s | 43.2 s |
+  | Tokens/s per answer | 43.5 | 34.4 |
+  | Whole test | 57.8 s | 41.6 s |
 
   Each answer streams a little slower with two running, but visitors wait half as long to start.
 
