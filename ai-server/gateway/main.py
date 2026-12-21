@@ -25,9 +25,10 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request, WebSocket
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import guard, matcher, scoper, studio, tour, tracing
+from . import guard, lab_sql, matcher, scoper, studio, tour, tracing
 from .config import get_settings
 from .limits import GpuGate, RateLimiter
+from .metrics import Metrics
 from .persona import build_system_prompt, group_docs
 from .rag import Index
 from .voice.token import TokenVerifier
@@ -37,7 +38,12 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 
 settings = get_settings()
 index = Index(settings)
-gate = GpuGate(settings.max_concurrent_chats, settings.queue_timeout_s)
+gate = GpuGate(
+    settings.max_concurrent_chats,
+    settings.queue_timeout_s,
+    {"lab": settings.lab_queue_timeout_s, "job": 600.0, "voice": 15.0},
+)
+metrics = Metrics()
 limiter = RateLimiter(settings.rate_limit_requests, settings.rate_limit_window_s)
 http: httpx.AsyncClient  # created in lifespan
 
@@ -132,6 +138,7 @@ async def lifespan(_: FastAPI):
     http = httpx.AsyncClient(timeout=httpx.Timeout(300, connect=5))
     index.load()
     log.info("index: %d chunks loaded", len(index.chunks))
+    await asyncio.to_thread(lab_sql.ensure_db)
 
     async def background() -> None:
         await _warm_up()
@@ -215,12 +222,34 @@ async def health() -> dict:
         "models": models,
         "vram_gb": round(sum(loaded.values()), 2),
         "index": {"chunks": len(index.chunks), "updated_at": index.updated_at},
-        "queue": {"active": gate.active, "waiting": gate.waiting},
+        "queue": {"active": gate.active, "waiting": gate.waiting, "position": gate.position("chat")},
         "voice": {
             "status": voice["status"],
             "sessions": voice["sessions"],
             "max_sessions": settings.voice_max_sessions,
         },
+    }
+
+
+@app.get("/v1/stats", dependencies=[Depends(require_key)])
+async def stats() -> dict:
+    """Public-safe numbers for the "How this site works" page (no visitor data)."""
+    snap = await metrics.snapshot()
+    loaded: list[dict] = []
+    try:
+        res = await http.get(f"{settings.ollama_url}/api/ps", timeout=3)
+        loaded = [
+            {"name": m["name"], "vram_gb": round(m.get("size_vram", 0) / 1e9, 1)} for m in res.json().get("models", [])
+        ]
+    except Exception as exc:  # noqa: BLE001
+        log.debug("ollama /api/ps unavailable: %s", exc)
+    return {
+        **snap,
+        "loaded_models": loaded,
+        "models": {"chat": settings.chat_model, "guard": settings.guard_model, "embed": settings.embed_model},
+        "queue": {"active": gate.active, "waiting": gate.waiting, "max": gate.max},
+        "voice": {"status": voice["status"], "sessions": voice["sessions"], "max": settings.voice_max_sessions},
+        "index": {"chunks": len(index.chunks), "updated_at": index.updated_at},
     }
 
 
@@ -276,8 +305,12 @@ async def chat_completions(request: Request):
     if stream:
         body["stream_options"] = {"include_usage": True}
 
-    if not await gate.acquire():
+    metrics.count("chat_turns")
+    waited = time.perf_counter()
+    if not await gate.acquire("chat"):
         return JSONResponse({"error": {"message": "busy", "type": "queue_timeout"}}, status_code=503, headers={"Retry-After": "10"})
+
+    metrics.queue_wait_ms.append(round((time.perf_counter() - waited) * 1000))
 
     url = f"{settings.ollama_url}/v1/chat/completions"
     span_cm = tracing.span(
@@ -302,6 +335,7 @@ async def chat_completions(request: Request):
         started = time.perf_counter()
         first_token_ms = None
         text_parts: list[str] = []
+        deltas = 0
         usage: dict = {}
         try:
             async with http.stream("POST", url, json=body) as res:
@@ -313,7 +347,7 @@ async def chat_completions(request: Request):
                 async for line in res.aiter_lines():
                     if not line:
                         continue
-                    if line.startswith("data: ") and line != "data: [DONE]" and span is not None:
+                    if line.startswith("data: ") and line != "data: [DONE]":
                         try:
                             chunk = json.loads(line[6:])
                             usage = chunk.get("usage") or usage  # final chunk (include_usage)
@@ -322,10 +356,14 @@ async def chat_completions(request: Request):
                                 if delta:
                                     first_token_ms = first_token_ms or round((time.perf_counter() - started) * 1000)
                                     text_parts.append(delta)
+                                    deltas += 1
                         except (AttributeError, json.JSONDecodeError):
                             pass
                     yield f"{line}\n\n".encode()
         finally:
+            tokens = usage.get("completion_tokens") if isinstance(usage.get("completion_tokens"), int) else deltas
+            gen_s = time.perf_counter() - started - (first_token_ms or 0) / 1000
+            metrics.record_generation(first_token_ms, tokens, gen_s)
             if span is not None:
                 span.set_attribute("output.value", "".join(text_parts))
                 if first_token_ms is not None:
@@ -353,6 +391,7 @@ class ScopeRequest(BaseModel):
 
 @app.post("/v1/scope", dependencies=[Depends(require_key), Depends(rate_limit)])
 async def scope_project(body: ScopeRequest) -> dict:
+    metrics.count("architect_briefs")
     need = (body.intake.get("need") or "").strip()
     if not 20 <= len(need) <= 2000:
         raise HTTPException(status_code=422, detail="need must be 20-2000 characters")
@@ -362,7 +401,7 @@ async def scope_project(body: ScopeRequest) -> dict:
         if not verdict["safe"]:
             return {"safe": False, "categories": verdict["categories"]}
         work = [d for d in group_docs([x for x in sources if x["doc_type"] == "project"])]
-        if not await gate.acquire():
+        if not await gate.acquire("lab"):
             raise HTTPException(status_code=503, detail="busy")
         try:
             brief = await scoper.scope(
@@ -388,6 +427,7 @@ class MatchRequest(BaseModel):
 
 @app.post("/v1/match", dependencies=[Depends(require_key), Depends(rate_limit)])
 async def match_fit(body: MatchRequest) -> dict:
+    metrics.count("fit_checks")
     text = body.text.strip()
     with tracing.span("match", "CHAIN", **{"input.value": text[:2000]}) as s:
         # the guard and the retrieval only need the start of a long JD
@@ -395,7 +435,7 @@ async def match_fit(body: MatchRequest) -> dict:
         if not verdict["safe"]:
             return {"safe": False, "categories": verdict["categories"]}
         docs = group_docs(sources)
-        if not await gate.acquire():
+        if not await gate.acquire("lab"):
             raise HTTPException(status_code=503, detail="busy")
         try:
             result = await matcher.match(
@@ -411,6 +451,47 @@ async def match_fit(body: MatchRequest) -> dict:
     return {"safe": True, "match": result}
 
 
+# ---------- Lab: ask your database (NL2SQL) ----------
+class SqlRequest(BaseModel):
+    question: str = Field(min_length=5, max_length=300)
+
+
+@app.get("/v1/lab/sql/schema", dependencies=[Depends(require_key)])
+async def lab_sql_schema() -> dict:
+    return {
+        "tables": await asyncio.to_thread(lab_sql.schema_info),
+        "ddl": lab_sql.SCHEMA_DDL,
+        "samples": lab_sql.SAMPLE_QUESTIONS,
+        "dialects": list(lab_sql.DIALECTS.values()),
+    }
+
+
+@app.post("/v1/lab/sql", dependencies=[Depends(require_key), Depends(rate_limit)])
+async def lab_sql_ask(body: SqlRequest) -> dict:
+    metrics.count("sql_questions")
+    question = body.question.strip()
+    with tracing.span("lab_sql", "CHAIN", **{"input.value": question}) as s:
+        verdict = await guard.check(question, settings, http)
+        if not verdict["safe"]:
+            return {"safe": False, "categories": verdict["categories"]}
+        if not await gate.acquire("lab"):
+            raise HTTPException(status_code=503, detail="busy")
+        started = time.perf_counter()
+        try:
+            out = await lab_sql.ask(question, settings, http)
+            if out.get("result"):
+                out["insight"] = await lab_sql.insight(question, out["result"], out["chart"], settings, http)
+        except (httpx.HTTPError, json.JSONDecodeError, KeyError) as exc:
+            log.error("lab sql failed: %s", exc)
+            raise HTTPException(status_code=502, detail="sql_failed") from exc
+        finally:
+            gate.release()
+        out["total_ms"] = round((time.perf_counter() - started) * 1000)
+        if s is not None:
+            s.set_attribute("output.value", out.get("sql") or out.get("reason") or "")
+    return {"safe": True, **out}
+
+
 # ---------- Studio helpers (owner only; the site checks the owner before calling) ----------
 class DraftRequest(BaseModel):
     kind: str = Field(pattern="^(project|experience)$")
@@ -419,7 +500,7 @@ class DraftRequest(BaseModel):
 
 @app.post("/v1/studio/draft", dependencies=[Depends(require_key)])
 async def studio_draft(body: DraftRequest) -> dict:
-    if not await gate.acquire():
+    if not await gate.acquire("lab"):
         raise HTTPException(status_code=503, detail="busy")
     try:
         fields = await studio.draft(body.kind, body.notes, index.profile.get("name") or "the engineer", settings, http)
@@ -441,7 +522,7 @@ class PreviewRequest(BaseModel):
 async def studio_preview(body: PreviewRequest) -> dict:
     if not body.doc.get("_id"):
         raise HTTPException(status_code=422, detail="doc needs an _id")
-    if not await gate.acquire():
+    if not await gate.acquire("lab"):
         raise HTTPException(status_code=503, detail="busy")
     try:
         return await studio.preview_answer(body.kind, body.doc, body.question, index.profile, settings, http)
@@ -523,7 +604,11 @@ async def voice_ws(ws: WebSocket, token: str = ""):
     voice["sessions"] += 1
     log.info("voice call started (%d active)", voice["sessions"])
     try:
-        deps = VoiceDeps(settings, http, index, gate, limiter, engines)
+        metrics.count("voice_calls")
+        deps = VoiceDeps(
+            settings, http, index, gate, limiter, engines,
+            on_turn=lambda m: m.get("first_audio_ms") and metrics.voice_reply_ms.append(m["first_audio_ms"]),
+        )
         await VoiceSession(ws, deps, claims.get("ip") or "unknown").run()
     finally:
         voice["sessions"] -= 1

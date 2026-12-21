@@ -40,8 +40,11 @@ class Settings(BaseSettings):
     chunk_chars: int = 1400
 
     # Limits
-    max_concurrent_chats: int = 4
-    queue_timeout_s: float = 20.0
+    # Generations sent to Ollama at once. Keep equal to OLLAMA_NUM_PARALLEL: anything above it
+    # just waits in Ollama's own first-come queue, where our priorities no longer apply.
+    max_concurrent_chats: int = 1
+    queue_timeout_s: float = 30.0  # chat: how long a visitor waits in line before "busy"
+    lab_queue_timeout_s: float = 120.0  # visitor tools (architect, fit check) take turns behind chat
     rate_limit_requests: int = 30
     rate_limit_window_s: int = 600
     max_tokens: int = 700

@@ -27,6 +27,7 @@ import json
 import logging
 import struct
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import httpx
@@ -78,6 +79,7 @@ class VoiceDeps:
     gate: GpuGate
     limiter: RateLimiter
     engines: VoiceEngines
+    on_turn: Callable[[dict], None] | None = None  # metrics hook (end-of-speech -> first audio)
 
 
 class VoiceSession:
@@ -221,7 +223,7 @@ class VoiceSession:
                 *self.history[-6:],
                 {"role": "user", "content": text},
             ]
-            if not await d.gate.acquire():
+            if not await d.gate.acquire("voice"):
                 guard_task.cancel()
                 await self._say(turn, FIXED["busy"][lang], t0, metrics)
                 return
@@ -242,6 +244,8 @@ class VoiceSession:
                 if answer:
                     self.history += [{"role": "assistant", "content": answer}]
             await self.send_json(metrics)
+            if d.on_turn:
+                d.on_turn(metrics)
             await self.state("listening")
         except asyncio.CancelledError:
             raise

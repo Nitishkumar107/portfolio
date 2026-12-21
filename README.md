@@ -78,6 +78,27 @@ owner only (everyone else gets a 404).
   - *Ask the twin*: answers a question using only the open draft, formatted exactly as the index will
     see it, so you can check the twin before publishing.
 
+## Lab, live stats and GPU scheduling
+
+- **`/lab`** lists the live demos. **`/lab/sql` (Ask your database)**: a visitor's question becomes one
+  SQLite query on a seeded sample sales database (`ai-server/data/lab/sales.db`, regenerated
+  automatically, never committed). Before it runs, sqlglot checks it is a single read-only SELECT on
+  the four demo tables and adds a LIMIT. It then runs on a read-only connection with a SQLite
+  authorizer, a 2 s budget and a 200-row cap. A rejected or failing query is fed back to the model once
+  to fix itself. The chart type is the model's suggestion checked against the real columns. The summary
+  sentence only rephrases facts that code computed (top, total, share, change, in lakh/crore); any
+  number it quotes that isn't in those facts drops the sentence. The same query is shown translated to
+  PostgreSQL, Snowflake, BigQuery, SQL Server and MySQL.
+- **`/how-it-works`**: architecture, the enterprise mapping table and live gateway numbers
+  (`GET /v1/stats` through `/api/ai/stats`): first-token time once a chat reaches the GPU, queue wait,
+  tokens/s, voice reply time, today's counts, VRAM and loaded models.
+- **Priority queue**: voice > chat > Lab and visitor tools > background jobs. Keep
+  `MAX_CONCURRENT_CHATS` equal to Ollama's `OLLAMA_NUM_PARALLEL` (default 1), otherwise Ollama queues on
+  its own and the priorities stop working.
+- **Load test**: `cd ai-server && uv run python evals/load.py` (5 visitors × 3 chat turns plus an
+  architect brief through the real site). On the RTX 5060 Ti with one Ollama slot, all turns succeed;
+  the first word arrives in about 10 s at p50, almost all of it queue wait.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

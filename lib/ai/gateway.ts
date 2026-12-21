@@ -192,3 +192,82 @@ export async function fetchMatch(
     throw new GatewayError(`match failed: ${res.status}`, res.status);
   return res.json();
 }
+
+// ---------- Lab: ask your database (NL2SQL) ----------
+export type SqlChart =
+  | { type: "none" }
+  | {
+      type: "bar" | "line" | "pie";
+      x: string;
+      y: string[];
+      /** When set, rows are pivoted into one series per value of this column. */
+      series?: string;
+    };
+
+export type SqlResult = {
+  columns: string[];
+  rows: (string | number | null)[][];
+  truncated: boolean;
+  ms: number;
+};
+
+export type SqlAnswer =
+  | { safe: false; categories: string[] }
+  | { safe: true; answerable: false; reason: string }
+  | {
+      safe: true;
+      answerable: true;
+      failed: true;
+      repaired: { sql: string; error: string }[];
+    }
+  | {
+      safe: true;
+      answerable: true;
+      failed?: undefined;
+      sql: string;
+      explanation: string;
+      checks: string[];
+      dialects: Record<string, string>;
+      result: SqlResult;
+      chart: SqlChart;
+      insight: string | null;
+      repaired: { sql: string; error: string }[];
+      total_ms: number;
+    };
+
+export type SqlSchema = {
+  tables: {
+    name: string;
+    rows: number;
+    columns: { name: string; type: string }[];
+  }[];
+  ddl: string;
+  samples: string[];
+  dialects: string[];
+};
+
+export async function fetchSqlSchema(): Promise<SqlSchema> {
+  const res = await fetch(`${GATEWAY_URL}/v1/lab/sql/schema`, {
+    headers: headers("server"),
+    signal: AbortSignal.timeout(5_000),
+    next: { revalidate: 3600 },
+  });
+  if (!res.ok)
+    throw new GatewayError(`sql schema failed: ${res.status}`, res.status);
+  return res.json();
+}
+
+export async function fetchSqlAnswer(
+  question: string,
+  clientIp: string,
+): Promise<SqlAnswer> {
+  const res = await fetch(`${GATEWAY_URL}/v1/lab/sql`, {
+    method: "POST",
+    headers: { ...headers(clientIp), "Content-Type": "application/json" },
+    body: JSON.stringify({ question }),
+    signal: AbortSignal.timeout(150_000),
+    cache: "no-store",
+  });
+  if (!res.ok) throw new GatewayError(`sql failed: ${res.status}`, res.status);
+  return res.json();
+}
