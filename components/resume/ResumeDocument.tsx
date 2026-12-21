@@ -1,5 +1,6 @@
 import {
   Document,
+  Font,
   Link,
   Page,
   StyleSheet,
@@ -7,6 +8,10 @@ import {
   View,
 } from "@react-pdf/renderer";
 import { formatRange, type ResumeData } from "@/lib/resume";
+
+// react-pdf hyphenates long words by default and splits URLs. A résumé reads better
+// with whole words.
+Font.registerHyphenationCallback((word) => [word]);
 
 // The built-in PDF fonts only cover WinAnsi characters. Map the common
 // exceptions and drop the rest (emoji etc.) so nothing renders as garbage.
@@ -46,7 +51,8 @@ const styles = StyleSheet.create({
   },
   name: { fontSize: 22, fontFamily: "Helvetica-Bold", lineHeight: 1.15 },
   headline: { fontSize: 12, color: ACCENT, marginTop: 4, lineHeight: 1.2 },
-  contact: { fontSize: 8.5, color: MUTED, marginTop: 6 },
+  contactRow: { flexDirection: "row", flexWrap: "wrap", marginTop: 6 },
+  contact: { fontSize: 8.5, color: MUTED },
   link: { color: MUTED, textDecoration: "none" },
   summary: { marginTop: 10 },
   section: { marginTop: 14 },
@@ -132,18 +138,33 @@ export function ResumeDocument({
         {data.headline && (
           <Text style={styles.headline}>{pdfText(data.headline)}</Text>
         )}
-        <Text style={styles.contact}>
-          {data.contact.map(pdfText).join("  |  ")}
-          {data.links.length > 0 && "  |  "}
-          {data.links.map((href, i) => (
-            <Text key={href}>
-              {i > 0 && "  |  "}
-              <Link src={href} style={styles.link}>
-                {href.replace(/^https?:\/\/(www\.)?/, "")}
-              </Link>
+        {/* One piece per item in a wrapping row: a line can only break between items.
+            As one nested <Text>, react-pdf put a stray "-" where it broke the line. */}
+        <View style={styles.contactRow}>
+          {[
+            ...data.contact.map((c) => ({
+              key: c,
+              text: pdfText(c),
+              href: null as string | null,
+            })),
+            ...data.links.map((href) => ({
+              key: href,
+              text: href.replace(/^https?:\/\/(www\.)?/, ""),
+              href,
+            })),
+          ].map((item, i, all) => (
+            <Text key={item.key} style={styles.contact}>
+              {item.href ? (
+                <Link src={item.href} style={styles.link}>
+                  {item.text}
+                </Link>
+              ) : (
+                item.text
+              )}
+              {i < all.length - 1 ? "  |  " : ""}
             </Text>
           ))}
-        </Text>
+        </View>
         {data.summary && (
           <Text style={styles.summary}>{pdfText(data.summary)}</Text>
         )}

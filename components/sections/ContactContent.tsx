@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  FileDown,
   Github,
   Globe,
   Linkedin,
@@ -149,6 +150,24 @@ export function ContactContent({ contact }: ContactContentProps) {
                     </span>
                   </div>
                 )}
+
+                <a
+                  href="/resume.pdf?download=1"
+                  download
+                  className="flex items-center gap-4 text-muted-foreground hover:text-primary transition-all group"
+                >
+                  <div className="p-3 bg-primary/10 rounded-xl text-primary group-hover:scale-110 transition-transform shadow-inner">
+                    <FileDown className="w-6 h-6" />
+                  </div>
+                  <span>
+                    <span className="block text-lg font-medium">
+                      Download my résumé (PDF)
+                    </span>
+                    <span className="block text-sm">
+                      Always generated from my latest experience
+                    </span>
+                  </span>
+                </a>
               </div>
 
               {contact.socialLinks && contact.socialLinks.length > 0 && (
@@ -163,7 +182,7 @@ export function ContactContent({ contact }: ContactContentProps) {
                         index: number,
                       ) => (
                         <Link
-                          key={index}
+                          key={link.url ?? `${link.platform}-${index}`}
                           href={link.url || "#"}
                           target="_blank"
                           rel="noopener noreferrer"

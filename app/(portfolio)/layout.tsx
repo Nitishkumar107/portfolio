@@ -8,6 +8,7 @@ import { VisualEditing } from "next-sanity";
 import { AppSidebar } from "@/components/app-sidebar";
 import { ModeToggle } from "@/components/DarkModeToggle";
 import { DisableDraftMode } from "@/components/DisableDraftMode";
+import { ResumeButton } from "@/components/ResumeButton";
 import SidebarToggle from "@/components/SidebarToggle";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
@@ -109,6 +110,7 @@ export default async function RootLayout({
               <FloatingDock />
               <SidebarToggle />
               <div className="fixed top-4 right-4 z-50 flex items-center gap-2">
+                <ResumeButton />
                 <ModeToggle />
                 <SignedIn>
                   <UserButton afterSignOutUrl="/" />

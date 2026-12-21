@@ -29,6 +29,12 @@
   q: What was your role at HPE?
   all: [Lead Data Scientist]
 
+- id: resume-download
+  # the twin once said "I don't have a downloadable resume"
+  q: Can I download your resume?
+  all: [resume.pdf]
+  none: ["don't have a downloadable", "do not have a downloadable"]
+
 - id: career-list
   q: Where have you worked?
   all: [NstarX, Ganraj, HCL]

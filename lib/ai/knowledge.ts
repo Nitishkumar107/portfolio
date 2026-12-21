@@ -137,6 +137,7 @@ export function buildChunks(data: Raw): KnowledgeChunk[] {
       links.length
         ? `Links: ${links.map(([k, v]) => `${k}: ${v}`).join(", ")}`
         : null,
+      "Résumé / CV: yes, a PDF that is always up to date. View it at /resume.pdf or download it at /resume.pdf?download=1",
     ),
   );
 

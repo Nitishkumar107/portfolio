@@ -121,13 +121,15 @@ async function HeroSection() {
                       Twitter
                     </Link>
                   )}
-                  <Link
-                    href="/resume.pdf"
-                    target="_blank"
+                  {/* Plain <a>: a PDF route isn't a page, so skip client-side routing.
+                      download=1 (not a bare ?download): Vercel drops empty query values */}
+                  <a
+                    href="/resume.pdf?download=1"
+                    download
                     className="px-4 py-2 @md/hero:px-6 @md/hero:py-3 rounded-lg border border-primary/40 text-primary hover:bg-primary/10 transition-colors text-sm @md/hero:text-base font-medium"
                   >
-                    Resume (PDF)
-                  </Link>
+                    Download résumé
+                  </a>
                   {(profile.socialLinks as any).website && (
                     <Link
                       href={(profile.socialLinks as any).website}

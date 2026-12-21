@@ -150,6 +150,8 @@ def build_chunks(data: dict, settings: Settings) -> list[Chunk]:
             f"Location: {p.get('Location')}" if p.get("Location") else None,
             f"Availability: {p.get('availability')}" if p.get("availability") else None,
             "Links: " + ", ".join(f"{k}: {v}" for k, v in links.items() if v) if links else None,
+            "Résumé / CV: yes, a PDF that is always up to date. View it at /resume.pdf "
+            "or download it at /resume.pdf?download=1",
         ),
     )
 
