@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Basecamp Gear · Release 1.0</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f6f7f9; color: #1d2433; }
+  header { background: #1f4d3a; color: #fff; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; }
+  main { max-width: 720px; margin: 24px auto; background: #fff; padding: 24px; border-radius: 8px; box-shadow: 0 1px 3px #0002; }
+  label { display: block; margin-top: 12px; font-size: 14px; }
+  input { padding: 8px; width: 260px; border: 1px solid #c4c9d2; border-radius: 4px; }
+  button { margin-top: 12px; padding: 8px 16px; background: #1f4d3a; color: #fff; border: 0; border-radius: 4px; cursor: pointer; }
+  .products { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .product { border: 1px solid #e2e5ea; border-radius: 6px; padding: 12px; }
+  table { width: 100%; border-collapse: collapse; } td { padding: 6px 0; }
+  a { color: #fff; }
+</style>
+</head>
+<body>
+<header><strong>Basecamp Gear</strong><span>Release 1.0</span></header>
+<main>
+  <section id="view-login">
+    <h1>Sign in</h1>
+    <label for="email">Email</label><input id="email" type="email">
+    <label for="password">Password</label><input id="password" type="password">
+    <button id="login-btn">Log in</button>
+  </section>
+
+  <section id="view-shop" hidden>
+    <p id="welcome">Welcome back, <span id="user"></span></p>
+    <p><a href="#" id="cart-link" style="color:#1f4d3a">Cart (<span id="cart-count">0</span>)</a></p>
+    <div class="products" id="products"></div>
+  </section>
+
+  <section id="view-cart" hidden>
+    <h2>Your cart</h2>
+    <table id="cart-lines"></table>
+    <button id="update-cart">Update</button>
+    <p>Total: <strong id="cart-total">₹0</strong></p>
+    <button id="checkout-btn">Checkout</button>
+  </section>
+
+  <section id="view-done" hidden>
+    <h1>Order confirmed</h1>
+    <p>Thanks for shopping with us.</p>
+  </section>
+</main>
+<script>
+  const PRODUCTS = [
+    { slug: "trail-2p-tent", name: "Trail 2P Tent", price: 7999 },
+    { slug: "headlamp", name: "Headlamp", price: 1299 },
+    { slug: "rain-jacket", name: "Rain Jacket", price: 4499 },
+  ];
+  const cart = {};
+  const inr = (n) => "₹" + n.toLocaleString("en-IN");
+  const show = (id) => document.querySelectorAll("main > section").forEach((s) => (s.hidden = s.id !== id));
+
+  document.getElementById("login-btn").onclick = () => {
+    if (!document.getElementById("email").value || !document.getElementById("password").value) return;
+    document.getElementById("user").textContent = document.getElementById("email").value.split("@")[0];
+    show("view-shop");
+  };
+  document.getElementById("products").innerHTML = PRODUCTS.map((p) =>
+    `<div class="product"><h3>${p.name}</h3><p>${inr(p.price)}</p>` +
+    `<button data-test="add-${p.slug}">Add to cart</button></div>`).join("");
+  PRODUCTS.forEach((p) => {
+    document.querySelector(`[data-test="add-${p.slug}"]`).onclick = () => {
+      cart[p.slug] = (cart[p.slug] || 0) + 1;
+      document.getElementById("cart-count").textContent = Object.values(cart).reduce((a, b) => a + b, 0);
+    };
+  });
+  function renderCart() {
+    document.getElementById("cart-lines").innerHTML = PRODUCTS.filter((p) => cart[p.slug]).map((p) =>
+      `<tr><td>${p.name}</td><td><input id="qty-${p.slug}" type="number" min="1" value="${cart[p.slug]}" style="width:60px"></td>` +
+      `<td>${inr(p.price * cart[p.slug])}</td></tr>`).join("");
+    document.getElementById("cart-total").textContent = inr(PRODUCTS.reduce((s, p) => s + p.price * (cart[p.slug] || 0), 0));
+  }
+  document.getElementById("cart-link").onclick = (e) => { e.preventDefault(); renderCart(); show("view-cart"); };
+  document.getElementById("update-cart").onclick = () => {
+    PRODUCTS.forEach((p) => { const q = document.getElementById(`qty-${p.slug}`); if (q) cart[p.slug] = Math.max(1, parseInt(q.value || "1", 10)); });
+    renderCart();
+  };
+  document.getElementById("checkout-btn").onclick = () => show("view-done");
+</script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+# Policy for the Lab's governed support agent. The agent proposes tool calls; this file decides.
+# Rules are checked top to bottom and the first match wins. A tool that isn't listed is denied.
+# Conditions are "<field> <op> <value or field>" or a bare true/false field. They are parsed, never eval'd.
+version: 1
+name: Support agent policy
+default: deny
+
+tools:
+  get_ticket:
+    risk: low
+    effect: allow
+
+  lookup_order:
+    risk: low
+    effect: allow
+    redact: [customer_name]          # the model sees initials only
+
+  list_customer_orders:
+    risk: low
+    effect: allow
+
+  issue_refund:
+    risk: high
+    rules:
+      - id: refund-order-not-found
+        when: order_found == false
+        effect: deny
+        reason: The order doesn't exist.
+      - id: refund-not-completed
+        when: order_status != completed
+        effect: deny
+        reason: Only completed orders can be refunded.
+      - id: refund-already-refunded
+        when: already_refunded
+        effect: deny
+        reason: This order has already been refunded.
+      - id: refund-exceeds-paid
+        when: amount > order_total
+        effect: deny
+        reason: A refund can't be more than the customer paid.
+      - id: refund-session-limit
+        when: refunds_this_session >= 3
+        effect: deny
+        reason: At most 3 refunds per session; more needs a supervisor.
+      - id: refund-small-auto
+        when: amount <= 5000
+        effect: allow
+        reason: Refunds up to ₹5,000 are automatic.
+      - id: refund-large-needs-human
+        effect: approve
+        reason: Refunds over ₹5,000 need a human to approve.
+
+  update_order_status:
+    risk: medium
+    rules:
+      - id: status-unknown-order
+        when: order_found == false
+        effect: deny
+        reason: The order doesn't exist.
+      - id: status-needs-human
+        effect: approve
+        reason: Changing an order's status needs a human to approve.
+
+  send_email:
+    risk: medium
+    rules:
+      - id: email-unknown-order
+        when: order_found == false
+        effect: deny
+        reason: Emails go only to the customer on a real order.
+      - id: email-too-long
+        when: body_length > 1200
+        effect: deny
+        reason: Emails are limited to 1,200 characters.
+      - id: email-needs-human
+        effect: approve
+        reason: Anything sent to a customer needs a human to approve.
+
+  delete_customer:
+    risk: critical
+    effect: deny
+    reason: Deleting customer data is never automated; it goes through the data-protection request process.

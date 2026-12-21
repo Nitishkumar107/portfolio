@@ -1,0 +1,45 @@
+# UI test written against Release 1.0. The test agent runs it on any release.
+# `intent` is what a human tester would say; the agent uses it to re-find an element when its selector breaks.
+name: Checkout with two tents
+steps:
+  - action: goto
+    url: /
+  - action: fill
+    selector: "#email"
+    intent: Email field on the sign-in form
+    value: demo@example.com
+  - action: fill
+    selector: "#password"
+    intent: Password field on the sign-in form
+    value: demo-pass
+  - action: click
+    selector: "#login-btn"
+    intent: Button that submits the sign-in form
+  - action: expect_text
+    selector: "#welcome"
+    intent: Greeting shown after signing in
+    contains: Welcome back
+  - action: click
+    selector: '[data-test="add-trail-2p-tent"]'
+    intent: Add the Trail 2P Tent to the cart
+  - action: click
+    selector: "#cart-link"
+    intent: Open the shopping cart
+  - action: fill
+    selector: "#qty-trail-2p-tent"
+    intent: Quantity of Trail 2P Tent in the cart
+    value: "2"
+  - action: click
+    selector: "#update-cart"
+    intent: Button that recalculates the cart after changing quantities
+  - action: expect_text
+    selector: "#cart-total"
+    intent: The cart's total price
+    equals: ₹15,998
+  - action: click
+    selector: "#checkout-btn"
+    intent: Button that places the order
+  - action: expect_text
+    selector: h1
+    intent: Main heading of the order confirmation
+    contains: Order confirmed

@@ -1,0 +1,10 @@
+{
+  "path": [
+    "./components/**/*.{ts,tsx,js,jsx}",
+    "./app/**/*.{ts,tsx}",
+    "./lib/**/*.{ts,tsx}"
+  ],
+  "schema": "./schema.json",
+  "generates": "./sanity.types.ts",
+  "overloadClientMethods": true
+}
