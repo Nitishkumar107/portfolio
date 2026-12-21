@@ -1,9 +1,10 @@
 import { defineQuery } from "next-sanity";
 import { sanityFetch } from "@/sanity/lib/live";
-import { ProjectGrid } from "./ProjectGrid";
+import { type GridProject, ProjectGrid } from "./ProjectGrid";
 
 // "twin-only" and "hidden" projects feed the AI twin but never render on the site
-const PROJECTS_QUERY = defineQuery(`*[_type == "project" && (!defined(visibility) || visibility == "public")] | order(featured desc, order asc, _createdAt desc) {
+const PROJECTS_QUERY =
+  defineQuery(`*[_type == "project" && (!defined(visibility) || visibility == "public")] | order(featured desc, order asc, _createdAt desc) {
     _id,
     title,
     slug,
@@ -16,27 +17,24 @@ const PROJECTS_QUERY = defineQuery(`*[_type == "project" && (!defined(visibility
     category,
     liveUrl,
     githubUrl,
-    featured
+    featured,
+    role,
+    duration,
+    "company": company->company,
+    "client": select(confidential == true => null, client),
+    problem,
+    "solutionText": pt::text(solution),
+    results[]{ _key, metric, value, context },
+    stackGroups[]{ _key, label, items },
+    highlights,
+    architecture
 }`);
 
-interface Project {
-  _id: string;
-  title: string | null;
-  slug: { current?: string | null } | null;
-  tagline?: string | null;
-  coverImage: any;
-  technologies?: { _id: string; name: string | null }[] | null;
-  category: string | null;
-  liveUrl?: string | null;
-  githubUrl?: string | null;
-  featured: boolean | null;
-}
-
 export async function ProjectSection() {
-  let projects: Project[] = [];
+  let projects: GridProject[] = [];
   try {
     const { data } = await sanityFetch({ query: PROJECTS_QUERY });
-    projects = data;
+    projects = data as GridProject[];
   } catch (error) {
     console.error("Error fetching projects:", error);
     return null;

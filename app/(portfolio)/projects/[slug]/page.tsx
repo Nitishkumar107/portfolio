@@ -219,7 +219,7 @@ export default async function ProjectPage({ params }: Params) {
           )}
 
           {project.architecture && (
-            <section>
+            <section id="architecture" className="scroll-mt-24">
               <h2 className="mb-4 text-2xl font-bold">Architecture</h2>
               <div className="rounded-2xl border bg-card p-4 md:p-8">
                 <MermaidDiagram chart={project.architecture} />
