@@ -41,3 +41,6 @@ yarn-error.log*
 next-env.d.ts
 
 .vercel
+
+# local data backups from Sanity scripts
+scripts/.skills-backup*.json

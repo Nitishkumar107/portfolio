@@ -212,6 +212,14 @@ export const structure: StructureResolver = (S) =>
 
       S.divider(),
 
+      // Home page layout (Singleton): section order and visibility
+      S.listItem()
+        .title("Home Page Layout")
+        .icon(DocumentIcon)
+        .child(
+          S.document().schemaType("homePage").documentId("singleton-homePage"),
+        ),
+
       // Site Setting (Singleton)
       S.listItem()
         .title("Site Settings")

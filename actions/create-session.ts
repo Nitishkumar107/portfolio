@@ -20,8 +20,6 @@ export async function createSession() {
       avatar: user?.imageUrl || undefined,
     };
 
-    console.log("Creating ChatKit session with user:", userInfo);
-
     if (!process.env.OPENAI_API_KEY) {
       console.error("OPENAI_API_KEY is missing!");
       throw new Error("OPENAI_API_KEY is missing");
@@ -31,8 +29,6 @@ export async function createSession() {
       workflow: { id: WORKFLOW_ID },
       user: JSON.stringify(userInfo),
     };
-
-    console.log("Sending payload to OpenAI:", JSON.stringify(payload));
 
     const response = await fetch("https://api.openai.com/v1/chatkit/sessions", {
       method: "POST",
@@ -56,7 +52,6 @@ export async function createSession() {
     }
 
     const data = await response.json();
-    console.log("ChatKit session created successfully");
     return data.client_secret;
   } catch (error) {
     console.error("Error creating Chatkit session:", error);

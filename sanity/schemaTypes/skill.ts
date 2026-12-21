@@ -53,8 +53,7 @@ export default defineType({
       name: "yearOfExperience",
       title: "Years of Experience",
       type: "number",
-      description:
-        "Hex color code for the  skill badge (e.g., #61DAFB for React)",
+      description: "Years you have used this skill professionally",
     }),
   ],
   preview: {

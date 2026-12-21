@@ -77,47 +77,36 @@ export type Article = {
   _rev: string;
   title?: string;
   slug?: Slug;
-  content?: Array<
-    | {
-        children?: Array<{
-          marks?: Array<string>;
-          text?: string;
-          _type: "span";
-          _key: string;
-        }>;
-        style?:
-          | "normal"
-          | "h1"
-          | "h2"
-          | "h3"
-          | "h4"
-          | "h5"
-          | "h6"
-          | "blockquote";
-        listItem?: "bullet" | "number";
-        markDefs?: Array<{
-          href?: string;
-          _type: "link";
-          _key: string;
-        }>;
-        level?: number;
-        _type: "block";
-        _key: string;
-      }
-    | {
-        asset?: {
-          _ref: string;
-          _type: "reference";
-          _weak?: boolean;
-          [internalGroqTypeReferenceTo]?: "sanity.imageAsset";
-        };
-        media?: unknown;
-        hotspot?: SanityImageHotspot;
-        crop?: SanityImageCrop;
-        _type: "image";
-        _key: string;
-      }
-  >;
+  content?: Array<{
+    children?: Array<{
+      marks?: Array<string>;
+      text?: string;
+      _type: "span";
+      _key: string;
+    }>;
+    style?: "normal" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "blockquote";
+    listItem?: "bullet" | "number";
+    markDefs?: Array<{
+      href?: string;
+      _type: "link";
+      _key: string;
+    }>;
+    level?: number;
+    _type: "block";
+    _key: string;
+  } | {
+    asset?: {
+      _ref: string;
+      _type: "reference";
+      _weak?: boolean;
+      [internalGroqTypeReferenceTo]?: "sanity.imageAsset";
+    };
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+    _key: string;
+  }>;
   publishedAt?: string;
 };
 
@@ -215,47 +204,50 @@ export type Page = {
   _rev: string;
   title?: string;
   slug?: Slug;
-  content?: Array<
-    | {
-        children?: Array<{
-          marks?: Array<string>;
-          text?: string;
-          _type: "span";
-          _key: string;
-        }>;
-        style?:
-          | "normal"
-          | "h1"
-          | "h2"
-          | "h3"
-          | "h4"
-          | "h5"
-          | "h6"
-          | "blockquote";
-        listItem?: "bullet" | "number";
-        markDefs?: Array<{
-          href?: string;
-          _type: "link";
-          _key: string;
-        }>;
-        level?: number;
-        _type: "block";
-        _key: string;
-      }
-    | {
-        asset?: {
-          _ref: string;
-          _type: "reference";
-          _weak?: boolean;
-          [internalGroqTypeReferenceTo]?: "sanity.imageAsset";
-        };
-        media?: unknown;
-        hotspot?: SanityImageHotspot;
-        crop?: SanityImageCrop;
-        _type: "image";
-        _key: string;
-      }
-  >;
+  content?: Array<{
+    children?: Array<{
+      marks?: Array<string>;
+      text?: string;
+      _type: "span";
+      _key: string;
+    }>;
+    style?: "normal" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "blockquote";
+    listItem?: "bullet" | "number";
+    markDefs?: Array<{
+      href?: string;
+      _type: "link";
+      _key: string;
+    }>;
+    level?: number;
+    _type: "block";
+    _key: string;
+  } | {
+    asset?: {
+      _ref: string;
+      _type: "reference";
+      _weak?: boolean;
+      [internalGroqTypeReferenceTo]?: "sanity.imageAsset";
+    };
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+    _key: string;
+  }>;
+};
+
+export type HomePage = {
+  _id: string;
+  _type: "homePage";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  sections?: Array<{
+    section?: "hero" | "about" | "services" | "projects" | "experience" | "skills" | "testimonials" | "achievements" | "certifications" | "education" | "openSource" | "contributions" | "speaking" | "mentorship" | "blog" | "contact";
+    enabled?: boolean;
+    _type: "homeSection";
+    _key: string;
+  }>;
 };
 
 export type SiteSettings = {
@@ -294,15 +286,7 @@ export type SiteSettings = {
   primaryColor?: string;
   secondaryColor?: string;
   socialLinks?: Array<{
-    platform?:
-      | "facebook"
-      | "twitter"
-      | "instagram"
-      | "linkedin"
-      | "github"
-      | "youtube"
-      | "pinterest"
-      | "tiktok";
+    platform?: "facebook" | "twitter" | "instagram" | "linkedin" | "github" | "youtube" | "pinterest" | "tiktok";
     url?: string;
     _key: string;
   }>;
@@ -353,28 +337,13 @@ export type Contact = {
   address?: string;
   website?: string;
   socialLinks?: Array<{
-    platform?:
-      | "github"
-      | "linkedin"
-      | "twitter"
-      | "website"
-      | "medium"
-      | "devto"
-      | "youtube"
-      | "stackoverflow";
+    platform?: "github" | "linkedin" | "twitter" | "website" | "medium" | "devto" | "youtube" | "stackoverflow";
     url?: string;
     _key: string;
   }>;
   mapLocation?: Geopoint;
   isPrimary?: boolean;
-  contactType?:
-    | "general"
-    | "support"
-    | "sales"
-    | "hr"
-    | "marketing"
-    | "technical"
-    | "other";
+  contactType?: "general" | "support" | "sales" | "hr" | "marketing" | "technical" | "other";
   description?: string;
   status?: "active" | "inactive" | "archived";
 };
@@ -425,34 +394,7 @@ export type Service = {
     crop?: SanityImageCrop;
     _type: "image";
   };
-  category?:
-    | "web-development"
-    | "mobile-development"
-    | "ui-ux-design"
-    | "consulting"
-    | "maintenance"
-    | "training"
-    | "support"
-    | "ai-ml-development"
-    | "ai-automation"
-    | "automation"
-    | "saas-products"
-    | "web-extensions"
-    | "cloud-solutions"
-    | "devops"
-    | "data-analytics"
-    | "data-science"
-    | "blockchain-development"
-    | "e-commerce-solutions"
-    | "api-development"
-    | "digital-marketing"
-    | "social-media"
-    | "cybersecurity"
-    | "business-consulting"
-    | "content-creation"
-    | "quality-assurance"
-    | "innovation"
-    | "other";
+  category?: "web-development" | "mobile-development" | "ui-ux-design" | "consulting" | "maintenance" | "training" | "support" | "ai-ml-development" | "ai-automation" | "automation" | "saas-products" | "web-extensions" | "cloud-solutions" | "devops" | "data-analytics" | "data-science" | "blockchain-development" | "e-commerce-solutions" | "api-development" | "digital-marketing" | "social-media" | "cybersecurity" | "business-consulting" | "content-creation" | "quality-assurance" | "innovation" | "other";
   price?: string;
   duration?: string;
   features?: Array<string>;
@@ -470,47 +412,36 @@ export type Blog = {
   title?: string;
   slug?: Slug;
   excerpt?: string;
-  content?: Array<
-    | {
-        children?: Array<{
-          marks?: Array<string>;
-          text?: string;
-          _type: "span";
-          _key: string;
-        }>;
-        style?:
-          | "normal"
-          | "h1"
-          | "h2"
-          | "h3"
-          | "h4"
-          | "h5"
-          | "h6"
-          | "blockquote";
-        listItem?: "bullet" | "number";
-        markDefs?: Array<{
-          href?: string;
-          _type: "link";
-          _key: string;
-        }>;
-        level?: number;
-        _type: "block";
-        _key: string;
-      }
-    | {
-        asset?: {
-          _ref: string;
-          _type: "reference";
-          _weak?: boolean;
-          [internalGroqTypeReferenceTo]?: "sanity.imageAsset";
-        };
-        media?: unknown;
-        hotspot?: SanityImageHotspot;
-        crop?: SanityImageCrop;
-        _type: "image";
-        _key: string;
-      }
-  >;
+  content?: Array<{
+    children?: Array<{
+      marks?: Array<string>;
+      text?: string;
+      _type: "span";
+      _key: string;
+    }>;
+    style?: "normal" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "blockquote";
+    listItem?: "bullet" | "number";
+    markDefs?: Array<{
+      href?: string;
+      _type: "link";
+      _key: string;
+    }>;
+    level?: number;
+    _type: "block";
+    _key: string;
+  } | {
+    asset?: {
+      _ref: string;
+      _type: "reference";
+      _weak?: boolean;
+      [internalGroqTypeReferenceTo]?: "sanity.imageAsset";
+    };
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+    _key: string;
+  }>;
   author?: {
     _ref: string;
     _type: "reference";
@@ -593,15 +524,7 @@ export type Achievement = {
   description?: string;
   achievementDate?: string;
   issuer?: string;
-  category?:
-    | "academic"
-    | "professional"
-    | "technical"
-    | "leadership"
-    | "community"
-    | "recognition"
-    | "competition"
-    | "other";
+  category?: "academic" | "professional" | "technical" | "leadership" | "community" | "recognition" | "competition" | "other";
   achievementImage?: {
     asset?: {
       _ref: string;
@@ -671,15 +594,7 @@ export type Testimonial = {
   isFeatured?: boolean;
   status?: "draft" | "published" | "archived";
   socialLinks?: Array<{
-    platform?:
-      | "github"
-      | "linkedin"
-      | "twitter"
-      | "website"
-      | "medium"
-      | "devto"
-      | "youtube"
-      | "stackoverflow";
+    platform?: "github" | "linkedin" | "twitter" | "website" | "medium" | "devto" | "youtube" | "stackoverflow";
     url?: string;
     _key: string;
   }>;
@@ -692,28 +607,7 @@ export type Skill = {
   _updatedAt: string;
   _rev: string;
   name?: string;
-  category?:
-    | "frontend"
-    | "backend"
-    | "ai-ml"
-    | "devops"
-    | "database"
-    | "mobile"
-    | "cloud"
-    | "testing"
-    | "design"
-    | "security"
-    | "api"
-    | "microservices"
-    | "blockchain"
-    | "iot"
-    | "ar-vr"
-    | "game-dev"
-    | "desktop"
-    | "web-scraping"
-    | "automation"
-    | "performance"
-    | "other";
+  category?: "frontend" | "backend" | "ai-ml" | "devops" | "database" | "mobile" | "cloud" | "testing" | "design" | "security" | "api" | "microservices" | "blockchain" | "iot" | "ar-vr" | "game-dev" | "desktop" | "web-scraping" | "automation" | "performance" | "other";
   percentage?: number;
   yearOfExperience?: number;
 };
@@ -742,12 +636,7 @@ export type Experience = {
   _rev: string;
   company?: string;
   position?: string;
-  employmentType?:
-    | "full-time"
-    | "part-time"
-    | "contract"
-    | "freelance"
-    | "internship";
+  employmentType?: "full-time" | "part-time" | "contract" | "freelance" | "internship";
   location?: string;
   startDate?: string;
   endDate?: string;
@@ -888,29 +777,7 @@ export type Project = {
     _key: string;
     [internalGroqTypeReferenceTo]?: "skill";
   }>;
-  category?:
-    | "web-app"
-    | "mobile-app"
-    | "ai-ml"
-    | "api-backend"
-    | "devops"
-    | "open-source"
-    | "cli-tool"
-    | "desktop-app"
-    | "browser-extension"
-    | "game"
-    | "saas"
-    | "enterprise"
-    | "mvp"
-    | "productivity"
-    | "marketing"
-    | "analytics"
-    | "customer-portal"
-    | "cms"
-    | "payment"
-    | "security"
-    | "ai-automation"
-    | "other";
+  category?: "web-app" | "mobile-app" | "ai-ml" | "api-backend" | "devops" | "open-source" | "cli-tool" | "desktop-app" | "browser-extension" | "game" | "saas" | "enterprise" | "mvp" | "productivity" | "marketing" | "analytics" | "customer-portal" | "cms" | "payment" | "security" | "ai-automation" | "other";
   liveUrl?: string;
   githubUrl?: string;
   featured?: boolean;
@@ -1006,814 +873,692 @@ export type SanityImageAsset = {
   source?: SanityAssetSourceData;
 };
 
-export type AllSanitySchemaTypes =
-  | Mentorship
-  | OpenSource
-  | SocialMedia
-  | Contribution
-  | Speaking
-  | Article
-  | SanityImageCrop
-  | SanityImageHotspot
-  | Slug
-  | Category
-  | Navigation
-  | Page
-  | SiteSettings
-  | Contact
-  | Geopoint
-  | Service
-  | Blog
-  | Author
-  | Achievement
-  | Certification
-  | Testimonial
-  | Skill
-  | Education
-  | Experience
-  | Profile
-  | Project
-  | SanityImagePaletteSwatch
-  | SanityImagePalette
-  | SanityImageDimensions
-  | SanityImageMetadata
-  | SanityFileAsset
-  | SanityAssetSourceData
-  | SanityImageAsset;
+export type AllSanitySchemaTypes = Mentorship | OpenSource | SocialMedia | Contribution | Speaking | Article | SanityImageCrop | SanityImageHotspot | Slug | Category | Navigation | Page | HomePage | SiteSettings | Contact | Geopoint | Service | Blog | Author | Achievement | Certification | Testimonial | Skill | Education | Experience | Profile | Project | SanityImagePaletteSwatch | SanityImagePalette | SanityImageDimensions | SanityImageMetadata | SanityFileAsset | SanityAssetSourceData | SanityImageAsset;
 export declare const internalGroqTypeReferenceTo: unique symbol;
 // Source: ./components/FloatingDock.tsx
 // Variable: FLOATING_DOCK_QUERY
 // Query: *[_id == "singleton-profile"][0]{    email,    phone,    socialLinks}
-export type FLOATING_DOCK_QUERYResult =
-  | {
-      email: null;
-      phone: null;
-      socialLinks: null;
-    }
-  | {
-      email: null;
-      phone: null;
-      socialLinks: Array<{
-        platform?:
-          | "devto"
-          | "github"
-          | "linkedin"
-          | "medium"
-          | "stackoverflow"
-          | "twitter"
-          | "website"
-          | "youtube";
-        url?: string;
-        _key: string;
-      }> | null;
-    }
-  | {
-      email: null;
-      phone: null;
-      socialLinks: Array<{
-        platform?:
-          | "facebook"
-          | "github"
-          | "instagram"
-          | "linkedin"
-          | "pinterest"
-          | "tiktok"
-          | "twitter"
-          | "youtube";
-        url?: string;
-        _key: string;
-      }> | null;
-    }
-  | {
-      email: string | null;
-      phone: string | null;
-      socialLinks: Array<{
-        platform?:
-          | "devto"
-          | "github"
-          | "linkedin"
-          | "medium"
-          | "stackoverflow"
-          | "twitter"
-          | "website"
-          | "youtube";
-        url?: string;
-        _key: string;
-      }> | null;
-    }
-  | {
-      email: string | null;
-      phone: string | null;
-      socialLinks: {
-        github?: string;
-        linkedin?: string;
-        twitter?: string;
-        website?: string;
-        medium?: string;
-        devto?: string;
-        youtube?: string;
-        stackoverflow?: string;
-      } | null;
-    }
-  | null;
+export type FLOATING_DOCK_QUERYResult = {
+  email: null;
+  phone: null;
+  socialLinks: null;
+} | {
+  email: null;
+  phone: null;
+  socialLinks: Array<{
+    platform?: "devto" | "github" | "linkedin" | "medium" | "stackoverflow" | "twitter" | "website" | "youtube";
+    url?: string;
+    _key: string;
+  }> | null;
+} | {
+  email: null;
+  phone: null;
+  socialLinks: Array<{
+    platform?: "facebook" | "github" | "instagram" | "linkedin" | "pinterest" | "tiktok" | "twitter" | "youtube";
+    url?: string;
+    _key: string;
+  }> | null;
+} | {
+  email: string | null;
+  phone: string | null;
+  socialLinks: Array<{
+    platform?: "devto" | "github" | "linkedin" | "medium" | "stackoverflow" | "twitter" | "website" | "youtube";
+    url?: string;
+    _key: string;
+  }> | null;
+} | {
+  email: string | null;
+  phone: string | null;
+  socialLinks: {
+    github?: string;
+    linkedin?: string;
+    twitter?: string;
+    website?: string;
+    medium?: string;
+    devto?: string;
+    youtube?: string;
+    stackoverflow?: string;
+  } | null;
+} | null;
+
+// Source: ./components/PortfolioContent.tsx
+// Variable: HOME_PAGE_QUERY
+// Query: *[_id == "singleton-homePage"][0]{    sections[]{ section, enabled }}
+export type HOME_PAGE_QUERYResult = {
+  sections: null;
+} | {
+  sections: Array<{
+    section: "about" | "achievements" | "blog" | "certifications" | "contact" | "contributions" | "education" | "experience" | "hero" | "mentorship" | "openSource" | "projects" | "services" | "skills" | "speaking" | "testimonials" | null;
+    enabled: boolean | null;
+  }> | null;
+} | null;
 
 // Source: ./components/chat/ChatWrapper.tsx
 // Variable: CHAT_PROFILE_QUERY
-// Query: *[_id == "singleton-profile"][0]{    _id,    _type,    _createdAt,    _updatedAt,    _rev,    firstName,    lastName,    email,    headline,    shortBio,    phone,    location,    availability,    socialLinks,    yearsOfExperience,    skills,    profileImage,    }
-export type CHAT_PROFILE_QUERYResult =
-  | {
-      _id: string;
-      _type: "achievement";
-      _createdAt: string;
-      _updatedAt: string;
-      _rev: string;
-      firstName: null;
-      lastName: null;
-      email: null;
-      headline: null;
-      shortBio: null;
-      phone: null;
-      location: null;
-      availability: null;
-      socialLinks: null;
-      yearsOfExperience: null;
-      skills: null;
-      profileImage: null;
-    }
-  | {
-      _id: string;
-      _type: "article";
-      _createdAt: string;
-      _updatedAt: string;
-      _rev: string;
-      firstName: null;
-      lastName: null;
-      email: null;
-      headline: null;
-      shortBio: null;
-      phone: null;
-      location: null;
-      availability: null;
-      socialLinks: null;
-      yearsOfExperience: null;
-      skills: null;
-      profileImage: null;
-    }
-  | {
-      _id: string;
-      _type: "author";
-      _createdAt: string;
-      _updatedAt: string;
-      _rev: string;
-      firstName: null;
-      lastName: null;
-      email: null;
-      headline: null;
-      shortBio: null;
-      phone: null;
-      location: null;
-      availability: null;
-      socialLinks: null;
-      yearsOfExperience: null;
-      skills: null;
-      profileImage: null;
-    }
-  | {
-      _id: string;
-      _type: "blog";
-      _createdAt: string;
-      _updatedAt: string;
-      _rev: string;
-      firstName: null;
-      lastName: null;
-      email: null;
-      headline: null;
-      shortBio: null;
-      phone: null;
-      location: null;
-      availability: null;
-      socialLinks: null;
-      yearsOfExperience: null;
-      skills: null;
-      profileImage: null;
-    }
-  | {
-      _id: string;
-      _type: "category";
-      _createdAt: string;
-      _updatedAt: string;
-      _rev: string;
-      firstName: null;
-      lastName: null;
-      email: null;
-      headline: null;
-      shortBio: null;
-      phone: null;
-      location: null;
-      availability: null;
-      socialLinks: null;
-      yearsOfExperience: null;
-      skills: null;
-      profileImage: null;
-    }
-  | {
-      _id: string;
-      _type: "certification";
-      _createdAt: string;
-      _updatedAt: string;
-      _rev: string;
-      firstName: null;
-      lastName: null;
-      email: null;
-      headline: null;
-      shortBio: null;
-      phone: null;
-      location: null;
-      availability: null;
-      socialLinks: null;
-      yearsOfExperience: null;
-      skills: null;
-      profileImage: null;
-    }
-  | {
-      _id: string;
-      _type: "contact";
-      _createdAt: string;
-      _updatedAt: string;
-      _rev: string;
-      firstName: null;
-      lastName: null;
-      email: string | null;
-      headline: null;
-      shortBio: null;
-      phone: string | null;
-      location: null;
-      availability: null;
-      socialLinks: Array<{
-        platform?:
-          | "devto"
-          | "github"
-          | "linkedin"
-          | "medium"
-          | "stackoverflow"
-          | "twitter"
-          | "website"
-          | "youtube";
-        url?: string;
-        _key: string;
-      }> | null;
-      yearsOfExperience: null;
-      skills: null;
-      profileImage: null;
-    }
-  | {
-      _id: string;
-      _type: "contribution";
-      _createdAt: string;
-      _updatedAt: string;
-      _rev: string;
-      firstName: null;
-      lastName: null;
-      email: null;
-      headline: null;
-      shortBio: null;
-      phone: null;
-      location: null;
-      availability: null;
-      socialLinks: null;
-      yearsOfExperience: null;
-      skills: null;
-      profileImage: null;
-    }
-  | {
-      _id: string;
-      _type: "education";
-      _createdAt: string;
-      _updatedAt: string;
-      _rev: string;
-      firstName: null;
-      lastName: null;
-      email: null;
-      headline: null;
-      shortBio: null;
-      phone: null;
-      location: null;
-      availability: null;
-      socialLinks: null;
-      yearsOfExperience: null;
-      skills: null;
-      profileImage: null;
-    }
-  | {
-      _id: string;
-      _type: "experience";
-      _createdAt: string;
-      _updatedAt: string;
-      _rev: string;
-      firstName: null;
-      lastName: null;
-      email: null;
-      headline: null;
-      shortBio: null;
-      phone: null;
-      location: string | null;
-      availability: null;
-      socialLinks: null;
-      yearsOfExperience: null;
-      skills: null;
-      profileImage: null;
-    }
-  | {
-      _id: string;
-      _type: "mentorship";
-      _createdAt: string;
-      _updatedAt: string;
-      _rev: string;
-      firstName: null;
-      lastName: null;
-      email: null;
-      headline: null;
-      shortBio: null;
-      phone: null;
-      location: null;
-      availability: null;
-      socialLinks: null;
-      yearsOfExperience: null;
-      skills: null;
-      profileImage: null;
-    }
-  | {
-      _id: string;
-      _type: "navigation";
-      _createdAt: string;
-      _updatedAt: string;
-      _rev: string;
-      firstName: null;
-      lastName: null;
-      email: null;
-      headline: null;
-      shortBio: null;
-      phone: null;
-      location: null;
-      availability: null;
-      socialLinks: null;
-      yearsOfExperience: null;
-      skills: null;
-      profileImage: null;
-    }
-  | {
-      _id: string;
-      _type: "openSource";
-      _createdAt: string;
-      _updatedAt: string;
-      _rev: string;
-      firstName: null;
-      lastName: null;
-      email: null;
-      headline: null;
-      shortBio: null;
-      phone: null;
-      location: null;
-      availability: null;
-      socialLinks: null;
-      yearsOfExperience: null;
-      skills: null;
-      profileImage: null;
-    }
-  | {
-      _id: string;
-      _type: "page";
-      _createdAt: string;
-      _updatedAt: string;
-      _rev: string;
-      firstName: null;
-      lastName: null;
-      email: null;
-      headline: null;
-      shortBio: null;
-      phone: null;
-      location: null;
-      availability: null;
-      socialLinks: null;
-      yearsOfExperience: null;
-      skills: null;
-      profileImage: null;
-    }
-  | {
-      _id: string;
-      _type: "profile";
-      _createdAt: string;
-      _updatedAt: string;
-      _rev: string;
-      firstName: string | null;
-      lastName: string | null;
-      email: string | null;
-      headline: null;
-      shortBio: string | null;
-      phone: string | null;
-      location: null;
-      availability: "available" | "open" | "unavailable" | null;
-      socialLinks: {
-        github?: string;
-        linkedin?: string;
-        twitter?: string;
-        website?: string;
-        medium?: string;
-        devto?: string;
-        youtube?: string;
-        stackoverflow?: string;
-      } | null;
-      yearsOfExperience: null;
-      skills: null;
-      profileImage: {
-        asset?: {
-          _ref: string;
-          _type: "reference";
-          _weak?: boolean;
-          [internalGroqTypeReferenceTo]?: "sanity.imageAsset";
-        };
-        media?: unknown;
-        hotspot?: SanityImageHotspot;
-        crop?: SanityImageCrop;
-        alt?: string;
-        _type: "image";
-      } | null;
-    }
-  | {
-      _id: string;
-      _type: "project";
-      _createdAt: string;
-      _updatedAt: string;
-      _rev: string;
-      firstName: null;
-      lastName: null;
-      email: null;
-      headline: null;
-      shortBio: null;
-      phone: null;
-      location: null;
-      availability: null;
-      socialLinks: null;
-      yearsOfExperience: null;
-      skills: null;
-      profileImage: null;
-    }
-  | {
-      _id: string;
-      _type: "sanity.fileAsset";
-      _createdAt: string;
-      _updatedAt: string;
-      _rev: string;
-      firstName: null;
-      lastName: null;
-      email: null;
-      headline: null;
-      shortBio: null;
-      phone: null;
-      location: null;
-      availability: null;
-      socialLinks: null;
-      yearsOfExperience: null;
-      skills: null;
-      profileImage: null;
-    }
-  | {
-      _id: string;
-      _type: "sanity.imageAsset";
-      _createdAt: string;
-      _updatedAt: string;
-      _rev: string;
-      firstName: null;
-      lastName: null;
-      email: null;
-      headline: null;
-      shortBio: null;
-      phone: null;
-      location: null;
-      availability: null;
-      socialLinks: null;
-      yearsOfExperience: null;
-      skills: null;
-      profileImage: null;
-    }
-  | {
-      _id: string;
-      _type: "service";
-      _createdAt: string;
-      _updatedAt: string;
-      _rev: string;
-      firstName: null;
-      lastName: null;
-      email: null;
-      headline: null;
-      shortBio: null;
-      phone: null;
-      location: null;
-      availability: null;
-      socialLinks: null;
-      yearsOfExperience: null;
-      skills: null;
-      profileImage: null;
-    }
-  | {
-      _id: string;
-      _type: "siteSettings";
-      _createdAt: string;
-      _updatedAt: string;
-      _rev: string;
-      firstName: null;
-      lastName: null;
-      email: null;
-      headline: null;
-      shortBio: null;
-      phone: null;
-      location: null;
-      availability: null;
-      socialLinks: Array<{
-        platform?:
-          | "facebook"
-          | "github"
-          | "instagram"
-          | "linkedin"
-          | "pinterest"
-          | "tiktok"
-          | "twitter"
-          | "youtube";
-        url?: string;
-        _key: string;
-      }> | null;
-      yearsOfExperience: null;
-      skills: null;
-      profileImage: null;
-    }
-  | {
-      _id: string;
-      _type: "skill";
-      _createdAt: string;
-      _updatedAt: string;
-      _rev: string;
-      firstName: null;
-      lastName: null;
-      email: null;
-      headline: null;
-      shortBio: null;
-      phone: null;
-      location: null;
-      availability: null;
-      socialLinks: null;
-      yearsOfExperience: null;
-      skills: null;
-      profileImage: null;
-    }
-  | {
-      _id: string;
-      _type: "socialMedia";
-      _createdAt: string;
-      _updatedAt: string;
-      _rev: string;
-      firstName: null;
-      lastName: null;
-      email: null;
-      headline: null;
-      shortBio: null;
-      phone: null;
-      location: null;
-      availability: null;
-      socialLinks: null;
-      yearsOfExperience: null;
-      skills: null;
-      profileImage: null;
-    }
-  | {
-      _id: string;
-      _type: "speaking";
-      _createdAt: string;
-      _updatedAt: string;
-      _rev: string;
-      firstName: null;
-      lastName: null;
-      email: null;
-      headline: null;
-      shortBio: null;
-      phone: null;
-      location: null;
-      availability: null;
-      socialLinks: null;
-      yearsOfExperience: null;
-      skills: null;
-      profileImage: null;
-    }
-  | {
-      _id: string;
-      _type: "testimonial";
-      _createdAt: string;
-      _updatedAt: string;
-      _rev: string;
-      firstName: null;
-      lastName: null;
-      email: null;
-      headline: null;
-      shortBio: null;
-      phone: null;
-      location: null;
-      availability: null;
-      socialLinks: Array<{
-        platform?:
-          | "devto"
-          | "github"
-          | "linkedin"
-          | "medium"
-          | "stackoverflow"
-          | "twitter"
-          | "website"
-          | "youtube";
-        url?: string;
-        _key: string;
-      }> | null;
-      yearsOfExperience: null;
-      skills: null;
-      profileImage: null;
-    }
-  | null;
+// Query: *[_id == "singleton-profile"][0]{    _id,    _type,    _createdAt,    _updatedAt,    _rev,    firstName,    lastName,    email,    headLine,    shortBio,    phone,    Location,    availability,    socialLinks,    yearOfExperience,    skills,    profileImage,    }
+export type CHAT_PROFILE_QUERYResult = {
+  _id: string;
+  _type: "achievement";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  firstName: null;
+  lastName: null;
+  email: null;
+  headLine: null;
+  shortBio: null;
+  phone: null;
+  Location: null;
+  availability: null;
+  socialLinks: null;
+  yearOfExperience: null;
+  skills: null;
+  profileImage: null;
+} | {
+  _id: string;
+  _type: "article";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  firstName: null;
+  lastName: null;
+  email: null;
+  headLine: null;
+  shortBio: null;
+  phone: null;
+  Location: null;
+  availability: null;
+  socialLinks: null;
+  yearOfExperience: null;
+  skills: null;
+  profileImage: null;
+} | {
+  _id: string;
+  _type: "author";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  firstName: null;
+  lastName: null;
+  email: null;
+  headLine: null;
+  shortBio: null;
+  phone: null;
+  Location: null;
+  availability: null;
+  socialLinks: null;
+  yearOfExperience: null;
+  skills: null;
+  profileImage: null;
+} | {
+  _id: string;
+  _type: "blog";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  firstName: null;
+  lastName: null;
+  email: null;
+  headLine: null;
+  shortBio: null;
+  phone: null;
+  Location: null;
+  availability: null;
+  socialLinks: null;
+  yearOfExperience: null;
+  skills: null;
+  profileImage: null;
+} | {
+  _id: string;
+  _type: "category";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  firstName: null;
+  lastName: null;
+  email: null;
+  headLine: null;
+  shortBio: null;
+  phone: null;
+  Location: null;
+  availability: null;
+  socialLinks: null;
+  yearOfExperience: null;
+  skills: null;
+  profileImage: null;
+} | {
+  _id: string;
+  _type: "certification";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  firstName: null;
+  lastName: null;
+  email: null;
+  headLine: null;
+  shortBio: null;
+  phone: null;
+  Location: null;
+  availability: null;
+  socialLinks: null;
+  yearOfExperience: null;
+  skills: null;
+  profileImage: null;
+} | {
+  _id: string;
+  _type: "contact";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  firstName: null;
+  lastName: null;
+  email: string | null;
+  headLine: null;
+  shortBio: null;
+  phone: string | null;
+  Location: null;
+  availability: null;
+  socialLinks: Array<{
+    platform?: "devto" | "github" | "linkedin" | "medium" | "stackoverflow" | "twitter" | "website" | "youtube";
+    url?: string;
+    _key: string;
+  }> | null;
+  yearOfExperience: null;
+  skills: null;
+  profileImage: null;
+} | {
+  _id: string;
+  _type: "contribution";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  firstName: null;
+  lastName: null;
+  email: null;
+  headLine: null;
+  shortBio: null;
+  phone: null;
+  Location: null;
+  availability: null;
+  socialLinks: null;
+  yearOfExperience: null;
+  skills: null;
+  profileImage: null;
+} | {
+  _id: string;
+  _type: "education";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  firstName: null;
+  lastName: null;
+  email: null;
+  headLine: null;
+  shortBio: null;
+  phone: null;
+  Location: null;
+  availability: null;
+  socialLinks: null;
+  yearOfExperience: null;
+  skills: null;
+  profileImage: null;
+} | {
+  _id: string;
+  _type: "experience";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  firstName: null;
+  lastName: null;
+  email: null;
+  headLine: null;
+  shortBio: null;
+  phone: null;
+  Location: null;
+  availability: null;
+  socialLinks: null;
+  yearOfExperience: null;
+  skills: null;
+  profileImage: null;
+} | {
+  _id: string;
+  _type: "homePage";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  firstName: null;
+  lastName: null;
+  email: null;
+  headLine: null;
+  shortBio: null;
+  phone: null;
+  Location: null;
+  availability: null;
+  socialLinks: null;
+  yearOfExperience: null;
+  skills: null;
+  profileImage: null;
+} | {
+  _id: string;
+  _type: "mentorship";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  firstName: null;
+  lastName: null;
+  email: null;
+  headLine: null;
+  shortBio: null;
+  phone: null;
+  Location: null;
+  availability: null;
+  socialLinks: null;
+  yearOfExperience: null;
+  skills: null;
+  profileImage: null;
+} | {
+  _id: string;
+  _type: "navigation";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  firstName: null;
+  lastName: null;
+  email: null;
+  headLine: null;
+  shortBio: null;
+  phone: null;
+  Location: null;
+  availability: null;
+  socialLinks: null;
+  yearOfExperience: null;
+  skills: null;
+  profileImage: null;
+} | {
+  _id: string;
+  _type: "openSource";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  firstName: null;
+  lastName: null;
+  email: null;
+  headLine: null;
+  shortBio: null;
+  phone: null;
+  Location: null;
+  availability: null;
+  socialLinks: null;
+  yearOfExperience: null;
+  skills: null;
+  profileImage: null;
+} | {
+  _id: string;
+  _type: "page";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  firstName: null;
+  lastName: null;
+  email: null;
+  headLine: null;
+  shortBio: null;
+  phone: null;
+  Location: null;
+  availability: null;
+  socialLinks: null;
+  yearOfExperience: null;
+  skills: null;
+  profileImage: null;
+} | {
+  _id: string;
+  _type: "profile";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  firstName: string | null;
+  lastName: string | null;
+  email: string | null;
+  headLine: string | null;
+  shortBio: string | null;
+  phone: string | null;
+  Location: string | null;
+  availability: "available" | "open" | "unavailable" | null;
+  socialLinks: {
+    github?: string;
+    linkedin?: string;
+    twitter?: string;
+    website?: string;
+    medium?: string;
+    devto?: string;
+    youtube?: string;
+    stackoverflow?: string;
+  } | null;
+  yearOfExperience: number | null;
+  skills: null;
+  profileImage: {
+    asset?: {
+      _ref: string;
+      _type: "reference";
+      _weak?: boolean;
+      [internalGroqTypeReferenceTo]?: "sanity.imageAsset";
+    };
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    alt?: string;
+    _type: "image";
+  } | null;
+} | {
+  _id: string;
+  _type: "project";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  firstName: null;
+  lastName: null;
+  email: null;
+  headLine: null;
+  shortBio: null;
+  phone: null;
+  Location: null;
+  availability: null;
+  socialLinks: null;
+  yearOfExperience: null;
+  skills: null;
+  profileImage: null;
+} | {
+  _id: string;
+  _type: "sanity.fileAsset";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  firstName: null;
+  lastName: null;
+  email: null;
+  headLine: null;
+  shortBio: null;
+  phone: null;
+  Location: null;
+  availability: null;
+  socialLinks: null;
+  yearOfExperience: null;
+  skills: null;
+  profileImage: null;
+} | {
+  _id: string;
+  _type: "sanity.imageAsset";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  firstName: null;
+  lastName: null;
+  email: null;
+  headLine: null;
+  shortBio: null;
+  phone: null;
+  Location: null;
+  availability: null;
+  socialLinks: null;
+  yearOfExperience: null;
+  skills: null;
+  profileImage: null;
+} | {
+  _id: string;
+  _type: "service";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  firstName: null;
+  lastName: null;
+  email: null;
+  headLine: null;
+  shortBio: null;
+  phone: null;
+  Location: null;
+  availability: null;
+  socialLinks: null;
+  yearOfExperience: null;
+  skills: null;
+  profileImage: null;
+} | {
+  _id: string;
+  _type: "siteSettings";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  firstName: null;
+  lastName: null;
+  email: null;
+  headLine: null;
+  shortBio: null;
+  phone: null;
+  Location: null;
+  availability: null;
+  socialLinks: Array<{
+    platform?: "facebook" | "github" | "instagram" | "linkedin" | "pinterest" | "tiktok" | "twitter" | "youtube";
+    url?: string;
+    _key: string;
+  }> | null;
+  yearOfExperience: null;
+  skills: null;
+  profileImage: null;
+} | {
+  _id: string;
+  _type: "skill";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  firstName: null;
+  lastName: null;
+  email: null;
+  headLine: null;
+  shortBio: null;
+  phone: null;
+  Location: null;
+  availability: null;
+  socialLinks: null;
+  yearOfExperience: number | null;
+  skills: null;
+  profileImage: null;
+} | {
+  _id: string;
+  _type: "socialMedia";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  firstName: null;
+  lastName: null;
+  email: null;
+  headLine: null;
+  shortBio: null;
+  phone: null;
+  Location: null;
+  availability: null;
+  socialLinks: null;
+  yearOfExperience: null;
+  skills: null;
+  profileImage: null;
+} | {
+  _id: string;
+  _type: "speaking";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  firstName: null;
+  lastName: null;
+  email: null;
+  headLine: null;
+  shortBio: null;
+  phone: null;
+  Location: null;
+  availability: null;
+  socialLinks: null;
+  yearOfExperience: null;
+  skills: null;
+  profileImage: null;
+} | {
+  _id: string;
+  _type: "testimonial";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  firstName: null;
+  lastName: null;
+  email: null;
+  headLine: null;
+  shortBio: null;
+  phone: null;
+  Location: null;
+  availability: null;
+  socialLinks: Array<{
+    platform?: "devto" | "github" | "linkedin" | "medium" | "stackoverflow" | "twitter" | "website" | "youtube";
+    url?: string;
+    _key: string;
+  }> | null;
+  yearOfExperience: null;
+  skills: null;
+  profileImage: null;
+} | null;
 
 // Source: ./components/sections/AboutSection.tsx
 // Variable: ABOUT_QUERY
 // Query: *[_id == "singleton-profile"][0]{    firstName,    lastName,    fullBio,    email,    phone,    availability,    socialLinks,    yearOfExperience,    location,    profileImage,    stats[]{        label,        value    }}
-export type ABOUT_QUERYResult =
-  | {
-      firstName: null;
-      lastName: null;
-      fullBio: null;
-      email: null;
-      phone: null;
-      availability: null;
-      socialLinks: null;
-      yearOfExperience: null;
-      location: null;
-      profileImage: null;
-      stats: null;
-    }
-  | {
-      firstName: null;
-      lastName: null;
-      fullBio: null;
-      email: null;
-      phone: null;
-      availability: null;
-      socialLinks: null;
-      yearOfExperience: number | null;
-      location: null;
-      profileImage: null;
-      stats: null;
-    }
-  | {
-      firstName: null;
-      lastName: null;
-      fullBio: null;
-      email: null;
-      phone: null;
-      availability: null;
-      socialLinks: Array<{
-        platform?:
-          | "devto"
-          | "github"
-          | "linkedin"
-          | "medium"
-          | "stackoverflow"
-          | "twitter"
-          | "website"
-          | "youtube";
-        url?: string;
-        _key: string;
-      }> | null;
-      yearOfExperience: null;
-      location: null;
-      profileImage: null;
-      stats: null;
-    }
-  | {
-      firstName: null;
-      lastName: null;
-      fullBio: null;
-      email: null;
-      phone: null;
-      availability: null;
-      socialLinks: Array<{
-        platform?:
-          | "facebook"
-          | "github"
-          | "instagram"
-          | "linkedin"
-          | "pinterest"
-          | "tiktok"
-          | "twitter"
-          | "youtube";
-        url?: string;
-        _key: string;
-      }> | null;
-      yearOfExperience: null;
-      location: null;
-      profileImage: null;
-      stats: null;
-    }
-  | {
-      firstName: null;
-      lastName: null;
-      fullBio: null;
-      email: null;
-      phone: null;
-      availability: null;
-      socialLinks: null;
-      yearOfExperience: null;
-      location: string | null;
-      profileImage: null;
-      stats: null;
-    }
-  | {
-      firstName: null;
-      lastName: null;
-      fullBio: null;
-      email: string | null;
-      phone: string | null;
-      availability: null;
-      socialLinks: Array<{
-        platform?:
-          | "devto"
-          | "github"
-          | "linkedin"
-          | "medium"
-          | "stackoverflow"
-          | "twitter"
-          | "website"
-          | "youtube";
-        url?: string;
-        _key: string;
-      }> | null;
-      yearOfExperience: null;
-      location: null;
-      profileImage: null;
-      stats: null;
-    }
-  | {
-      firstName: string | null;
-      lastName: string | null;
-      fullBio: Array<{
-        children?: Array<{
-          marks?: Array<string>;
-          text?: string;
-          _type: "span";
-          _key: string;
-        }>;
-        style?:
-          | "blockquote"
-          | "h1"
-          | "h2"
-          | "h3"
-          | "h4"
-          | "h5"
-          | "h6"
-          | "normal";
-        listItem?: "bullet" | "number";
-        markDefs?: Array<{
-          href?: string;
-          _type: "link";
-          _key: string;
-        }>;
-        level?: number;
-        _type: "block";
-        _key: string;
-      }> | null;
-      email: string | null;
-      phone: string | null;
-      availability: "available" | "open" | "unavailable" | null;
-      socialLinks: {
-        github?: string;
-        linkedin?: string;
-        twitter?: string;
-        website?: string;
-        medium?: string;
-        devto?: string;
-        youtube?: string;
-        stackoverflow?: string;
-      } | null;
-      yearOfExperience: number | null;
-      location: null;
-      profileImage: {
-        asset?: {
-          _ref: string;
-          _type: "reference";
-          _weak?: boolean;
-          [internalGroqTypeReferenceTo]?: "sanity.imageAsset";
-        };
-        media?: unknown;
-        hotspot?: SanityImageHotspot;
-        crop?: SanityImageCrop;
-        alt?: string;
-        _type: "image";
-      } | null;
-      stats: null;
-    }
-  | null;
+export type ABOUT_QUERYResult = {
+  firstName: null;
+  lastName: null;
+  fullBio: null;
+  email: null;
+  phone: null;
+  availability: null;
+  socialLinks: null;
+  yearOfExperience: null;
+  location: null;
+  profileImage: null;
+  stats: null;
+} | {
+  firstName: null;
+  lastName: null;
+  fullBio: null;
+  email: null;
+  phone: null;
+  availability: null;
+  socialLinks: null;
+  yearOfExperience: number | null;
+  location: null;
+  profileImage: null;
+  stats: null;
+} | {
+  firstName: null;
+  lastName: null;
+  fullBio: null;
+  email: null;
+  phone: null;
+  availability: null;
+  socialLinks: Array<{
+    platform?: "devto" | "github" | "linkedin" | "medium" | "stackoverflow" | "twitter" | "website" | "youtube";
+    url?: string;
+    _key: string;
+  }> | null;
+  yearOfExperience: null;
+  location: null;
+  profileImage: null;
+  stats: null;
+} | {
+  firstName: null;
+  lastName: null;
+  fullBio: null;
+  email: null;
+  phone: null;
+  availability: null;
+  socialLinks: Array<{
+    platform?: "facebook" | "github" | "instagram" | "linkedin" | "pinterest" | "tiktok" | "twitter" | "youtube";
+    url?: string;
+    _key: string;
+  }> | null;
+  yearOfExperience: null;
+  location: null;
+  profileImage: null;
+  stats: null;
+} | {
+  firstName: null;
+  lastName: null;
+  fullBio: null;
+  email: null;
+  phone: null;
+  availability: null;
+  socialLinks: null;
+  yearOfExperience: null;
+  location: string | null;
+  profileImage: null;
+  stats: null;
+} | {
+  firstName: null;
+  lastName: null;
+  fullBio: null;
+  email: string | null;
+  phone: string | null;
+  availability: null;
+  socialLinks: Array<{
+    platform?: "devto" | "github" | "linkedin" | "medium" | "stackoverflow" | "twitter" | "website" | "youtube";
+    url?: string;
+    _key: string;
+  }> | null;
+  yearOfExperience: null;
+  location: null;
+  profileImage: null;
+  stats: null;
+} | {
+  firstName: string | null;
+  lastName: string | null;
+  fullBio: Array<{
+    children?: Array<{
+      marks?: Array<string>;
+      text?: string;
+      _type: "span";
+      _key: string;
+    }>;
+    style?: "blockquote" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "normal";
+    listItem?: "bullet" | "number";
+    markDefs?: Array<{
+      href?: string;
+      _type: "link";
+      _key: string;
+    }>;
+    level?: number;
+    _type: "block";
+    _key: string;
+  }> | null;
+  email: string | null;
+  phone: string | null;
+  availability: "available" | "open" | "unavailable" | null;
+  socialLinks: {
+    github?: string;
+    linkedin?: string;
+    twitter?: string;
+    website?: string;
+    medium?: string;
+    devto?: string;
+    youtube?: string;
+    stackoverflow?: string;
+  } | null;
+  yearOfExperience: number | null;
+  location: null;
+  profileImage: {
+    asset?: {
+      _ref: string;
+      _type: "reference";
+      _weak?: boolean;
+      [internalGroqTypeReferenceTo]?: "sanity.imageAsset";
+    };
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    alt?: string;
+    _type: "image";
+  } | null;
+  stats: null;
+} | null;
 
 // Source: ./components/sections/AchievementSection.tsx
 // Variable: ACHIEVEMENTS_QUERY
@@ -1824,16 +1569,7 @@ export type ACHIEVEMENTS_QUERYResult = Array<{
   description: string | null;
   achievementDate: string | null;
   issuer: string | null;
-  category:
-    | "academic"
-    | "community"
-    | "competition"
-    | "leadership"
-    | "other"
-    | "professional"
-    | "recognition"
-    | "technical"
-    | null;
+  category: "academic" | "community" | "competition" | "leadership" | "other" | "professional" | "recognition" | "technical" | null;
   achievementImage: {
     asset?: {
       _ref: string;
@@ -1978,15 +1714,7 @@ export type CONTACT_SECTION_QUERYResult = {
   phone: string | null;
   address: string | null;
   socialLinks: Array<{
-    platform?:
-      | "devto"
-      | "github"
-      | "linkedin"
-      | "medium"
-      | "stackoverflow"
-      | "twitter"
-      | "website"
-      | "youtube";
+    platform?: "devto" | "github" | "linkedin" | "medium" | "stackoverflow" | "twitter" | "website" | "youtube";
     url?: string;
     _key: string;
   }> | null;
@@ -2024,13 +1752,7 @@ export type EXPERIENCE_QUERYResult = Array<{
   _id: string;
   company: string | null;
   position: string | null;
-  employmentType:
-    | "contract"
-    | "freelance"
-    | "full-time"
-    | "internship"
-    | "part-time"
-    | null;
+  employmentType: "contract" | "freelance" | "full-time" | "internship" | "part-time" | null;
   location: string | null;
   startDate: string | null;
   endDate: string | null;
@@ -2076,161 +1798,130 @@ export type EXPERIENCE_QUERYResult = Array<{
 // Source: ./components/sections/HeroSection.tsx
 // Variable: HERO_QUERY
 // Query: *[_id == "singleton-profile"][0]{    firstName,    lastName,    headLine,    headlineStaticText,    headlineAnimatedWords,    headLineAnimationDuration,    shortBio,    email,    phone,    Location,    availability,    socialLinks,    yearOfExperience,    profileImage}
-export type HERO_QUERYResult =
-  | {
-      firstName: null;
-      lastName: null;
-      headLine: null;
-      headlineStaticText: null;
-      headlineAnimatedWords: null;
-      headLineAnimationDuration: null;
-      shortBio: null;
-      email: null;
-      phone: null;
-      Location: null;
-      availability: null;
-      socialLinks: null;
-      yearOfExperience: null;
-      profileImage: null;
-    }
-  | {
-      firstName: null;
-      lastName: null;
-      headLine: null;
-      headlineStaticText: null;
-      headlineAnimatedWords: null;
-      headLineAnimationDuration: null;
-      shortBio: null;
-      email: null;
-      phone: null;
-      Location: null;
-      availability: null;
-      socialLinks: null;
-      yearOfExperience: number | null;
-      profileImage: null;
-    }
-  | {
-      firstName: null;
-      lastName: null;
-      headLine: null;
-      headlineStaticText: null;
-      headlineAnimatedWords: null;
-      headLineAnimationDuration: null;
-      shortBio: null;
-      email: null;
-      phone: null;
-      Location: null;
-      availability: null;
-      socialLinks: Array<{
-        platform?:
-          | "devto"
-          | "github"
-          | "linkedin"
-          | "medium"
-          | "stackoverflow"
-          | "twitter"
-          | "website"
-          | "youtube";
-        url?: string;
-        _key: string;
-      }> | null;
-      yearOfExperience: null;
-      profileImage: null;
-    }
-  | {
-      firstName: null;
-      lastName: null;
-      headLine: null;
-      headlineStaticText: null;
-      headlineAnimatedWords: null;
-      headLineAnimationDuration: null;
-      shortBio: null;
-      email: null;
-      phone: null;
-      Location: null;
-      availability: null;
-      socialLinks: Array<{
-        platform?:
-          | "facebook"
-          | "github"
-          | "instagram"
-          | "linkedin"
-          | "pinterest"
-          | "tiktok"
-          | "twitter"
-          | "youtube";
-        url?: string;
-        _key: string;
-      }> | null;
-      yearOfExperience: null;
-      profileImage: null;
-    }
-  | {
-      firstName: null;
-      lastName: null;
-      headLine: null;
-      headlineStaticText: null;
-      headlineAnimatedWords: null;
-      headLineAnimationDuration: null;
-      shortBio: null;
-      email: string | null;
-      phone: string | null;
-      Location: null;
-      availability: null;
-      socialLinks: Array<{
-        platform?:
-          | "devto"
-          | "github"
-          | "linkedin"
-          | "medium"
-          | "stackoverflow"
-          | "twitter"
-          | "website"
-          | "youtube";
-        url?: string;
-        _key: string;
-      }> | null;
-      yearOfExperience: null;
-      profileImage: null;
-    }
-  | {
-      firstName: string | null;
-      lastName: string | null;
-      headLine: string | null;
-      headlineStaticText: string | null;
-      headlineAnimatedWords: Array<string> | null;
-      headLineAnimationDuration: number | null;
-      shortBio: string | null;
-      email: string | null;
-      phone: string | null;
-      Location: string | null;
-      availability: "available" | "open" | "unavailable" | null;
-      socialLinks: {
-        github?: string;
-        linkedin?: string;
-        twitter?: string;
-        website?: string;
-        medium?: string;
-        devto?: string;
-        youtube?: string;
-        stackoverflow?: string;
-      } | null;
-      yearOfExperience: number | null;
-      profileImage: {
-        asset?: {
-          _ref: string;
-          _type: "reference";
-          _weak?: boolean;
-          [internalGroqTypeReferenceTo]?: "sanity.imageAsset";
-        };
-        media?: unknown;
-        hotspot?: SanityImageHotspot;
-        crop?: SanityImageCrop;
-        alt?: string;
-        _type: "image";
-      } | null;
-    }
-  | null;
+export type HERO_QUERYResult = {
+  firstName: null;
+  lastName: null;
+  headLine: null;
+  headlineStaticText: null;
+  headlineAnimatedWords: null;
+  headLineAnimationDuration: null;
+  shortBio: null;
+  email: null;
+  phone: null;
+  Location: null;
+  availability: null;
+  socialLinks: null;
+  yearOfExperience: null;
+  profileImage: null;
+} | {
+  firstName: null;
+  lastName: null;
+  headLine: null;
+  headlineStaticText: null;
+  headlineAnimatedWords: null;
+  headLineAnimationDuration: null;
+  shortBio: null;
+  email: null;
+  phone: null;
+  Location: null;
+  availability: null;
+  socialLinks: null;
+  yearOfExperience: number | null;
+  profileImage: null;
+} | {
+  firstName: null;
+  lastName: null;
+  headLine: null;
+  headlineStaticText: null;
+  headlineAnimatedWords: null;
+  headLineAnimationDuration: null;
+  shortBio: null;
+  email: null;
+  phone: null;
+  Location: null;
+  availability: null;
+  socialLinks: Array<{
+    platform?: "devto" | "github" | "linkedin" | "medium" | "stackoverflow" | "twitter" | "website" | "youtube";
+    url?: string;
+    _key: string;
+  }> | null;
+  yearOfExperience: null;
+  profileImage: null;
+} | {
+  firstName: null;
+  lastName: null;
+  headLine: null;
+  headlineStaticText: null;
+  headlineAnimatedWords: null;
+  headLineAnimationDuration: null;
+  shortBio: null;
+  email: null;
+  phone: null;
+  Location: null;
+  availability: null;
+  socialLinks: Array<{
+    platform?: "facebook" | "github" | "instagram" | "linkedin" | "pinterest" | "tiktok" | "twitter" | "youtube";
+    url?: string;
+    _key: string;
+  }> | null;
+  yearOfExperience: null;
+  profileImage: null;
+} | {
+  firstName: null;
+  lastName: null;
+  headLine: null;
+  headlineStaticText: null;
+  headlineAnimatedWords: null;
+  headLineAnimationDuration: null;
+  shortBio: null;
+  email: string | null;
+  phone: string | null;
+  Location: null;
+  availability: null;
+  socialLinks: Array<{
+    platform?: "devto" | "github" | "linkedin" | "medium" | "stackoverflow" | "twitter" | "website" | "youtube";
+    url?: string;
+    _key: string;
+  }> | null;
+  yearOfExperience: null;
+  profileImage: null;
+} | {
+  firstName: string | null;
+  lastName: string | null;
+  headLine: string | null;
+  headlineStaticText: string | null;
+  headlineAnimatedWords: Array<string> | null;
+  headLineAnimationDuration: number | null;
+  shortBio: string | null;
+  email: string | null;
+  phone: string | null;
+  Location: string | null;
+  availability: "available" | "open" | "unavailable" | null;
+  socialLinks: {
+    github?: string;
+    linkedin?: string;
+    twitter?: string;
+    website?: string;
+    medium?: string;
+    devto?: string;
+    youtube?: string;
+    stackoverflow?: string;
+  } | null;
+  yearOfExperience: number | null;
+  profileImage: {
+    asset?: {
+      _ref: string;
+      _type: "reference";
+      _weak?: boolean;
+      [internalGroqTypeReferenceTo]?: "sanity.imageAsset";
+    };
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    alt?: string;
+    _type: "image";
+  } | null;
+} | null;
 
 // Source: ./components/sections/MentorshipSection.tsx
 // Variable: MENTORSHIP_QUERY
@@ -2304,30 +1995,7 @@ export type PROJECTS_QUERYResult = Array<{
     _id: string;
     name: string | null;
   }> | null;
-  category:
-    | "ai-automation"
-    | "ai-ml"
-    | "analytics"
-    | "api-backend"
-    | "browser-extension"
-    | "cli-tool"
-    | "cms"
-    | "customer-portal"
-    | "desktop-app"
-    | "devops"
-    | "enterprise"
-    | "game"
-    | "marketing"
-    | "mobile-app"
-    | "mvp"
-    | "open-source"
-    | "other"
-    | "payment"
-    | "productivity"
-    | "saas"
-    | "security"
-    | "web-app"
-    | null;
+  category: "ai-automation" | "ai-ml" | "analytics" | "api-backend" | "browser-extension" | "cli-tool" | "cms" | "customer-portal" | "desktop-app" | "devops" | "enterprise" | "game" | "marketing" | "mobile-app" | "mvp" | "open-source" | "other" | "payment" | "productivity" | "saas" | "security" | "web-app" | null;
   liveUrl: string | null;
   githubUrl: string | null;
   featured: boolean | null;
@@ -2370,35 +2038,7 @@ export type SERVICES_QUERYResult = Array<{
     crop?: SanityImageCrop;
     _type: "image";
   } | null;
-  category:
-    | "ai-automation"
-    | "ai-ml-development"
-    | "api-development"
-    | "automation"
-    | "blockchain-development"
-    | "business-consulting"
-    | "cloud-solutions"
-    | "consulting"
-    | "content-creation"
-    | "cybersecurity"
-    | "data-analytics"
-    | "data-science"
-    | "devops"
-    | "digital-marketing"
-    | "e-commerce-solutions"
-    | "innovation"
-    | "maintenance"
-    | "mobile-development"
-    | "other"
-    | "quality-assurance"
-    | "saas-products"
-    | "social-media"
-    | "support"
-    | "training"
-    | "ui-ux-design"
-    | "web-development"
-    | "web-extensions"
-    | null;
+  category: "ai-automation" | "ai-ml-development" | "api-development" | "automation" | "blockchain-development" | "business-consulting" | "cloud-solutions" | "consulting" | "content-creation" | "cybersecurity" | "data-analytics" | "data-science" | "devops" | "digital-marketing" | "e-commerce-solutions" | "innovation" | "maintenance" | "mobile-development" | "other" | "quality-assurance" | "saas-products" | "social-media" | "support" | "training" | "ui-ux-design" | "web-development" | "web-extensions" | null;
   price: string | null;
   duration: string | null;
   features: Array<string> | null;
@@ -2444,29 +2084,7 @@ export type SITE_SETTINGS_QUERYResult = {
 export type SKILLS_QUERYResult = Array<{
   _id: string;
   name: string | null;
-  category:
-    | "ai-ml"
-    | "api"
-    | "ar-vr"
-    | "automation"
-    | "backend"
-    | "blockchain"
-    | "cloud"
-    | "database"
-    | "design"
-    | "desktop"
-    | "devops"
-    | "frontend"
-    | "game-dev"
-    | "iot"
-    | "microservices"
-    | "mobile"
-    | "other"
-    | "performance"
-    | "security"
-    | "testing"
-    | "web-scraping"
-    | null;
+  category: "ai-ml" | "api" | "ar-vr" | "automation" | "backend" | "blockchain" | "cloud" | "database" | "design" | "desktop" | "devops" | "frontend" | "game-dev" | "iot" | "microservices" | "mobile" | "other" | "performance" | "security" | "testing" | "web-scraping" | null;
   percentage: number | null;
   yearOfExperience: number | null;
   icon: null;
@@ -2524,30 +2142,31 @@ export type TESTIMONIAL_QUERYResult = Array<{
 import "@sanity/client";
 declare module "@sanity/client" {
   interface SanityQueries {
-    '*[_id == "singleton-profile"][0]{\n    email,\n    phone,\n    socialLinks\n}': FLOATING_DOCK_QUERYResult;
-    '*[_id == "singleton-profile"][0]{\n    _id,\n    _type,\n    _createdAt,\n    _updatedAt,\n    _rev,\n    firstName,\n    lastName,\n    email,\n    headline,\n    shortBio,\n    phone,\n    location,\n    availability,\n    socialLinks,\n    yearsOfExperience,\n    skills,\n    profileImage,\n    \n}': CHAT_PROFILE_QUERYResult;
-    '*[_id == "singleton-profile"][0]{\n    firstName,\n    lastName,\n    fullBio,\n    email,\n    phone,\n    availability,\n    socialLinks,\n    yearOfExperience,\n    location,\n    profileImage,\n    stats[]{\n        label,\n        value\n    }\n}': ABOUT_QUERYResult;
-    '*[_type == "achievement"] | order(achievementDate desc) {\n    _id,\n    title,\n    description,\n    achievementDate,\n    issuer,\n    category,\n    achievementImage,\n    featured\n}': ACHIEVEMENTS_QUERYResult;
-    '*[_type == "article"] | order(publishedAt desc) {\n    _id,\n    title,\n    slug,\n    publishedAt\n}': ARTICLE_QUERYResult;
-    '*[_type == "author"] {\n    _id,\n    name,\n    bio,\n    image\n}': AUTHOR_QUERYResult;
-    '*[_type == "blog" && status == "published"] | order(publishedAt desc)[0...3] {\n    _id,\n    title,\n    slug,\n    excerpt,\n    publishedAt,\n    coverImage,\n    readTime,\n    "authorName": author->name,\n    "authorImage": author->image,\n    "categories": categories[]->title\n}': BLOG_QUERYResult;
-    '*[_type == "category"] {\n    _id,\n    title,\n    slug\n}': CATEGORY_QUERYResult;
-    '*[_type == "certification"] | order(issueDate desc) {\n    _id,\n    title,\n    issuer,\n    issueDate,\n    expirationDate,\n    credentialId,\n    credentialUrl,\n    description,\n    certificationImage\n}': CERTIFICATIONS_QUERYResult;
-    '*[_type == "contact"][0]{\n    email,\n    phone,\n    address,\n    socialLinks\n}': CONTACT_SECTION_QUERYResult;
-    '*[_type == "contribution"] {\n    _id,\n    title,\n    description,\n    link\n}': CONTRIBUTION_QUERYResult;
-    '*[_type == "education"] | order(startDate desc) {\n    _id,\n    institution,\n    degree,\n    fieldOfStudy,\n    startDate,\n    endDate,\n    current,\n    grade,\n    description\n}': EDUCATION_QUERYResult;
-    '*[_type == "experience"] | order(startDate desc) {\n    _id,\n    company,\n    position,\n    employmentType,\n    location,\n    startDate,\n    endDate,\n    current,\n    description,\n    responsibilities,\n    achievements,\n    technologies[]->{\n        _id,\n        name\n    },\n    companyLogo\n}': EXPERIENCE_QUERYResult;
-    '*[_id == "singleton-profile"][0]{\n    firstName,\n    lastName,\n    headLine,\n    headlineStaticText,\n    headlineAnimatedWords,\n    headLineAnimationDuration,\n    shortBio,\n    email,\n    phone,\n    Location,\n    availability,\n    socialLinks,\n    yearOfExperience,\n    profileImage\n}': HERO_QUERYResult;
-    '*[_type == "mentorship"] {\n    _id,\n    title,\n    description,\n    link\n}': MENTORSHIP_QUERYResult;
-    '*[_type == "navigation" && status == "active"] {\n    _id,\n    title,\n    items[] {\n        title,\n        url,\n        external,\n        newTab,\n        subItems[] {\n            title,\n            url\n        }\n    }\n}': NAVIGATION_QUERYResult;
-    '*[_type == "openSource"] {\n    _id,\n    title,\n    repoUrl,\n    description\n}': OPEN_SOURCE_QUERYResult;
-    '*[_type == "page"] {\n    _id,\n    title,\n    slug\n}': PAGE_QUERYResult;
-    '*[_type == "project"] | order(order asc) {\n    _id,\n    title,\n    slug,\n    tagline,\n    coverImage,\n    technologies[]->{\n        _id,\n        name\n    },\n    category,\n    liveUrl,\n    githubUrl,\n    featured\n}': PROJECTS_QUERYResult;
-    '*[_type == "service" && status == "active"] | order(order asc) {\n    _id,\n    title,\n    excerpt,\n    description,\n    icon,\n    category,\n    price,\n    duration,\n    features,\n    featured\n}': SERVICES_QUERYResult;
-    '*[_type == "siteSettings"][0] {\n    siteTitle,\n    siteDescription,\n    logo,\n    contactInfo,\n    footerSettings\n}': SITE_SETTINGS_QUERYResult;
-    '*[_type == "skill"] | order(percentage desc) {\n    _id,\n    name,\n    category,\n    percentage,\n    yearOfExperience,\n    "icon": icon.asset->url\n}': SKILLS_QUERYResult;
-    '*[_type == "socialMedia"] {\n    _id,\n    platform,\n    handle,\n    url\n}': SOCIAL_MEDIA_QUERYResult;
-    '*[_type == "speaking"] | order(date desc) {\n    _id,\n    title,\n    event,\n    date,\n    description\n}': SPEAKING_QUERYResult;
-    '*[_type == "testimonial"] | order(isFeatured desc) {\n    _id,\n    name,\n    role,\n    company,\n    date,\n    avatar,\n    content,\n    rating,\n    companyLogo,\n    linkdinUrl\n}': TESTIMONIAL_QUERYResult;
+    "*[_id == \"singleton-profile\"][0]{\n    email,\n    phone,\n    socialLinks\n}": FLOATING_DOCK_QUERYResult;
+    "*[_id == \"singleton-homePage\"][0]{\n    sections[]{ section, enabled }\n}": HOME_PAGE_QUERYResult;
+    "*[_id == \"singleton-profile\"][0]{\n    _id,\n    _type,\n    _createdAt,\n    _updatedAt,\n    _rev,\n    firstName,\n    lastName,\n    email,\n    headLine,\n    shortBio,\n    phone,\n    Location,\n    availability,\n    socialLinks,\n    yearOfExperience,\n    skills,\n    profileImage,\n    \n}": CHAT_PROFILE_QUERYResult;
+    "*[_id == \"singleton-profile\"][0]{\n    firstName,\n    lastName,\n    fullBio,\n    email,\n    phone,\n    availability,\n    socialLinks,\n    yearOfExperience,\n    location,\n    profileImage,\n    stats[]{\n        label,\n        value\n    }\n}": ABOUT_QUERYResult;
+    "*[_type == \"achievement\"] | order(achievementDate desc) {\n    _id,\n    title,\n    description,\n    achievementDate,\n    issuer,\n    category,\n    achievementImage,\n    featured\n}": ACHIEVEMENTS_QUERYResult;
+    "*[_type == \"article\"] | order(publishedAt desc) {\n    _id,\n    title,\n    slug,\n    publishedAt\n}": ARTICLE_QUERYResult;
+    "*[_type == \"author\"] {\n    _id,\n    name,\n    bio,\n    image\n}": AUTHOR_QUERYResult;
+    "*[_type == \"blog\" && status == \"published\"] | order(publishedAt desc)[0...3] {\n    _id,\n    title,\n    slug,\n    excerpt,\n    publishedAt,\n    coverImage,\n    readTime,\n    \"authorName\": author->name,\n    \"authorImage\": author->image,\n    \"categories\": categories[]->title\n}": BLOG_QUERYResult;
+    "*[_type == \"category\"] {\n    _id,\n    title,\n    slug\n}": CATEGORY_QUERYResult;
+    "*[_type == \"certification\"] | order(issueDate desc) {\n    _id,\n    title,\n    issuer,\n    issueDate,\n    expirationDate,\n    credentialId,\n    credentialUrl,\n    description,\n    certificationImage\n}": CERTIFICATIONS_QUERYResult;
+    "*[_type == \"contact\"][0]{\n    email,\n    phone,\n    address,\n    socialLinks\n}": CONTACT_SECTION_QUERYResult;
+    "*[_type == \"contribution\"] {\n    _id,\n    title,\n    description,\n    link\n}": CONTRIBUTION_QUERYResult;
+    "*[_type == \"education\"] | order(startDate desc) {\n    _id,\n    institution,\n    degree,\n    fieldOfStudy,\n    startDate,\n    endDate,\n    current,\n    grade,\n    description\n}": EDUCATION_QUERYResult;
+    "*[_type == \"experience\"] | order(startDate desc) {\n    _id,\n    company,\n    position,\n    employmentType,\n    location,\n    startDate,\n    endDate,\n    current,\n    description,\n    responsibilities,\n    achievements,\n    technologies[]->{\n        _id,\n        name\n    },\n    companyLogo\n}": EXPERIENCE_QUERYResult;
+    "*[_id == \"singleton-profile\"][0]{\n    firstName,\n    lastName,\n    headLine,\n    headlineStaticText,\n    headlineAnimatedWords,\n    headLineAnimationDuration,\n    shortBio,\n    email,\n    phone,\n    Location,\n    availability,\n    socialLinks,\n    yearOfExperience,\n    profileImage\n}": HERO_QUERYResult;
+    "*[_type == \"mentorship\"] {\n    _id,\n    title,\n    description,\n    link\n}": MENTORSHIP_QUERYResult;
+    "*[_type == \"navigation\" && status == \"active\"] {\n    _id,\n    title,\n    items[] {\n        title,\n        url,\n        external,\n        newTab,\n        subItems[] {\n            title,\n            url\n        }\n    }\n}": NAVIGATION_QUERYResult;
+    "*[_type == \"openSource\"] {\n    _id,\n    title,\n    repoUrl,\n    description\n}": OPEN_SOURCE_QUERYResult;
+    "*[_type == \"page\"] {\n    _id,\n    title,\n    slug\n}": PAGE_QUERYResult;
+    "*[_type == \"project\"] | order(order asc) {\n    _id,\n    title,\n    slug,\n    tagline,\n    coverImage,\n    technologies[]->{\n        _id,\n        name\n    },\n    category,\n    liveUrl,\n    githubUrl,\n    featured\n}": PROJECTS_QUERYResult;
+    "*[_type == \"service\" && status == \"active\"] | order(order asc) {\n    _id,\n    title,\n    excerpt,\n    description,\n    icon,\n    category,\n    price,\n    duration,\n    features,\n    featured\n}": SERVICES_QUERYResult;
+    "*[_type == \"siteSettings\"][0] {\n    siteTitle,\n    siteDescription,\n    logo,\n    contactInfo,\n    footerSettings\n}": SITE_SETTINGS_QUERYResult;
+    "*[_type == \"skill\"] | order(percentage desc) {\n    _id,\n    name,\n    category,\n    percentage,\n    yearOfExperience,\n    \"icon\": icon.asset->url\n}": SKILLS_QUERYResult;
+    "*[_type == \"socialMedia\"] {\n    _id,\n    platform,\n    handle,\n    url\n}": SOCIAL_MEDIA_QUERYResult;
+    "*[_type == \"speaking\"] | order(date desc) {\n    _id,\n    title,\n    event,\n    date,\n    description\n}": SPEAKING_QUERYResult;
+    "*[_type == \"testimonial\"] | order(isFeatured desc) {\n    _id,\n    name,\n    role,\n    company,\n    date,\n    avatar,\n    content,\n    rating,\n    companyLogo,\n    linkdinUrl\n}": TESTIMONIAL_QUERYResult;
   }
 }

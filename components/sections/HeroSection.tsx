@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Mic } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { defineQuery } from "next-sanity";
@@ -77,7 +77,6 @@ async function HeroSection() {
                   {profile.yearOfExperience}+ Years of Experience
                 </div>
               )}
-              <p>Hello</p>
               {/** short bio */}
               {profile.shortBio && (
                 <p className="text-base @md/hero:text-lg text-muted-foreground leading-relaxed">
@@ -130,47 +129,26 @@ async function HeroSection() {
                 </div>
               )}
 
-              <div className="flex flex-wrap gap-4 pt-6">
-                {profile.email && (
-                  <Link
-                    href={`mailto:${profile.email}`}
-                    className="px-6 py-3 border border-primary text-primary rounded-lg hover:bg-primary/10 transition-colors font-medium"
-                  >
-                    {profile.email}
-                  </Link>
-                )}
-                {profile.phone && (
-                  <Link
-                    href={`tel:${profile.phone}`}
-                    className="px-6 py-3 border border-primary text-primary rounded-lg hover:bg-primary/10 transition-colors font-medium"
-                  >
-                    {profile.phone}
-                  </Link>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-4 pt-6">
-                <div className="flex flex-col gap-2">
-                  <p className="text-sm text-muted-foreground">
-                    Ready to transform your business?
-                  </p>
+              <div className="flex flex-wrap items-center gap-4 pt-6">
+                <Link
+                  href="#contact"
+                  className="group relative inline-flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-primary to-purple-600 text-primary-foreground rounded-full font-semibold text-lg shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/40 hover:scale-105 transition-all duration-300"
+                >
+                  Book a free consultation
+                  <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                </Link>
 
-                  {user ? (
-                    <CallAgent />
-                  ) : (
-                    <SignInButton mode="modal">
-                      <span className="group relative inline-flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-primary to-purple-600 text-primary-foreground rounded-full font-semibold text-lg shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/40 hover:scale-105 transition-all duration-300 cursor-pointer">
-                        Sign up for Free Consultation and for more details
-                        <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                        <div className="absolute inset-0 rounded-full bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity" />
-                      </span>
-                    </SignInButton>
-                  )}
-
-                  <p className="text-xs text-muted-foreground pl-4">
-                    * No credit card required. By starting the call, you agree
-                    to our Terms & Conditions.
-                  </p>
-                </div>
+                {/* The AI agent stays behind sign-in until the local AI (P2) replaces the paid cloud services */}
+                {user ? (
+                  <CallAgent />
+                ) : (
+                  <SignInButton mode="modal">
+                    <span className="inline-flex items-center gap-2 px-6 py-4 rounded-full border border-primary text-primary font-medium hover:bg-primary/10 transition-colors cursor-pointer">
+                      <Mic className="w-5 h-5" />
+                      Talk to my AI agent
+                    </span>
+                  </SignInButton>
+                )}
               </div>
             </div>
 

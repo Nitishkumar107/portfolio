@@ -18,6 +18,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { ModeToggle } from "@/components/DarkModeToggle";
 import { VisualEditing } from "next-sanity";
 import { draftMode } from "next/headers";
+import { getSeoData, SITE_URL } from "@/lib/site";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -29,10 +30,29 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "GenAI portfolio",
-  description: "GenAI portfolio",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const seo = await getSeoData();
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: { default: seo.title, template: `%s | ${seo.name}` },
+    description: seo.description,
+    keywords: seo.keywords,
+    authors: [{ name: seo.name, url: SITE_URL }],
+    alternates: { canonical: "/" },
+    openGraph: {
+      type: "website",
+      url: SITE_URL,
+      siteName: seo.name,
+      title: seo.title,
+      description: seo.description,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: seo.title,
+      description: seo.description,
+    },
+  };
+}
 
 import { defineQuery } from "next-sanity";
 import { sanityFetch } from "@/sanity/lib/live";
@@ -54,13 +74,13 @@ const CHAT_PROFILE_QUERY = defineQuery(`*[_id == "singleton-profile"][0]{
     firstName,
     lastName,
     email,
-    headline,
+    headLine,
     shortBio,
     phone,
-    location,
+    Location,
     availability,
     socialLinks,
-    yearsOfExperience,
+    yearOfExperience,
     skills,
     profileImage,
 }`);
@@ -74,10 +94,6 @@ export default async function RootLayout({
   const { data: chatProfile } = await sanityFetch({
     query: CHAT_PROFILE_QUERY,
   });
-  console.log(
-    "RootLayout: OPENAI_API_KEY present?",
-    !!process.env.OPENAI_API_KEY,
-  );
 
   return (
     <ClerkProvider>
@@ -95,7 +111,7 @@ export default async function RootLayout({
             <SidebarProvider>
               <Script
                 src="https://cdn.platform.openai.com/deployments/chatkit/chatkit.js"
-                strategy="afterInteractive"
+                strategy="lazyOnload"
               />
               <SidebarInset>{children} </SidebarInset>
               <AppSidebar side="right" user={user} chatProfile={chatProfile} />

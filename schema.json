@@ -1453,6 +1453,153 @@
     }
   },
   {
+    "name": "homePage",
+    "type": "document",
+    "attributes": {
+      "_id": {
+        "type": "objectAttribute",
+        "value": {
+          "type": "string"
+        }
+      },
+      "_type": {
+        "type": "objectAttribute",
+        "value": {
+          "type": "string",
+          "value": "homePage"
+        }
+      },
+      "_createdAt": {
+        "type": "objectAttribute",
+        "value": {
+          "type": "string"
+        }
+      },
+      "_updatedAt": {
+        "type": "objectAttribute",
+        "value": {
+          "type": "string"
+        }
+      },
+      "_rev": {
+        "type": "objectAttribute",
+        "value": {
+          "type": "string"
+        }
+      },
+      "sections": {
+        "type": "objectAttribute",
+        "value": {
+          "type": "array",
+          "of": {
+            "type": "object",
+            "attributes": {
+              "section": {
+                "type": "objectAttribute",
+                "value": {
+                  "type": "union",
+                  "of": [
+                    {
+                      "type": "string",
+                      "value": "hero"
+                    },
+                    {
+                      "type": "string",
+                      "value": "about"
+                    },
+                    {
+                      "type": "string",
+                      "value": "services"
+                    },
+                    {
+                      "type": "string",
+                      "value": "projects"
+                    },
+                    {
+                      "type": "string",
+                      "value": "experience"
+                    },
+                    {
+                      "type": "string",
+                      "value": "skills"
+                    },
+                    {
+                      "type": "string",
+                      "value": "testimonials"
+                    },
+                    {
+                      "type": "string",
+                      "value": "achievements"
+                    },
+                    {
+                      "type": "string",
+                      "value": "certifications"
+                    },
+                    {
+                      "type": "string",
+                      "value": "education"
+                    },
+                    {
+                      "type": "string",
+                      "value": "openSource"
+                    },
+                    {
+                      "type": "string",
+                      "value": "contributions"
+                    },
+                    {
+                      "type": "string",
+                      "value": "speaking"
+                    },
+                    {
+                      "type": "string",
+                      "value": "mentorship"
+                    },
+                    {
+                      "type": "string",
+                      "value": "blog"
+                    },
+                    {
+                      "type": "string",
+                      "value": "contact"
+                    }
+                  ]
+                },
+                "optional": true
+              },
+              "enabled": {
+                "type": "objectAttribute",
+                "value": {
+                  "type": "boolean"
+                },
+                "optional": true
+              },
+              "_type": {
+                "type": "objectAttribute",
+                "value": {
+                  "type": "string",
+                  "value": "homeSection"
+                }
+              }
+            },
+            "rest": {
+              "type": "object",
+              "attributes": {
+                "_key": {
+                  "type": "objectAttribute",
+                  "value": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "optional": true
+      }
+    }
+  },
+  {
     "name": "siteSettings",
     "type": "document",
     "attributes": {

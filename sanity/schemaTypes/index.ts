@@ -9,6 +9,7 @@ import contact from "./contact";
 import contribution from "./contribution";
 import education from "./education";
 import experience from "./experience";
+import homePage from "./homePage";
 import mentorship from "./mentorship";
 import navigation from "./navigation";
 import openSource from "./openSource";
@@ -36,6 +37,7 @@ export const schema: { types: SchemaTypeDefinition[] } = {
     service,
     contact,
     siteSettings,
+    homePage,
     navigation,
     author,
     category,
