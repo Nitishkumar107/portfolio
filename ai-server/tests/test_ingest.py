@@ -1,6 +1,6 @@
 """Chunking rules: what the twin may and may not see."""
 
-from gateway.ingest_sanity import _clean, _split, build_chunks
+from gateway.ingest_sanity import _clean, _company, _split, build_chunks
 
 DATA = {
     "profile": {"firstName": "Nitish", "lastName": "Kumar", "headLine": "Forward Deployed AI Engineer"},
@@ -65,6 +65,15 @@ def test_clean_strips_latex():
     assert _clean(r"Cut latency by $\sim$40\%") == "Cut latency by ~40%"
     assert _clean(r"Saved $\mathbf{90\%}$ of time") == "Saved 90% of time"
     assert _clean("Cut cost from $40k to $5k") == "Cut cost from $40k to $5k"  # money is not LaTeX
+
+
+def test_company_initials():
+    assert _company("Hewlett-Packard Enterprises") == "Hewlett-Packard Enterprises (HPE)"
+    assert _company("Bank of New York") == "Bank of New York (BNY)"
+    assert _company("Ganraj Group") == "Ganraj Group"  # 2 letters: too short to help
+    assert _company("NstarX") == "NstarX"
+    assert _company("HCL") == "HCL"
+    assert _company(None) is None
 
 
 def test_experience_lists_projects_built_there(settings):

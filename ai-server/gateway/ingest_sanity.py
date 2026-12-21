@@ -102,6 +102,23 @@ def _split(text: str, max_chars: int) -> list[str]:
     return pieces
 
 
+ACRONYM_SKIP = {"of", "and", "the", "for", "&"}
+
+
+def _company(name: str | None) -> str | None:
+    """Company name plus its initials, so a visitor asking about "HPE" finds "Hewlett-Packard Enterprises".
+
+    Only for names of 3+ words (hyphens split words); shorter initials ("GG") are more noise than help.
+    """
+    if not name:
+        return name
+    words = [w for w in re.split(r"[\s\-]+", name) if w and w.lower() not in ACRONYM_SKIP]
+    initials = "".join(w[0] for w in words if w[0].isalpha()).upper()
+    if len(initials) < 3 or initials in name.upper().split():
+        return name
+    return f"{name} ({initials})"
+
+
 def _date_range(start: str | None, end: str | None, current: bool | None) -> str:
     end_label = "present" if current or not end else end[:7]
     return f"{(start or '')[:7]} to {end_label}"
@@ -146,7 +163,7 @@ def build_chunks(data: dict, settings: Settings) -> list[Chunk]:
                 pr["title"] + (f": {pr['tagline']}" if pr.get("tagline") else "")
             )
     for e in data.get("experiences") or []:
-        title = f"{e.get('position') or 'Role'} at {e.get('company')}"
+        title = f"{e.get('position') or 'Role'} at {_company(e.get('company'))}"
         role_type = e.get("roleType")
         add(
             e["_id"],
@@ -177,7 +194,7 @@ def build_chunks(data: dict, settings: Settings) -> list[Chunk]:
             "Career timeline (all jobs, newest first)",
             f"{site}/#experience",
             "\n".join(
-                f"- {e.get('position')} at {e.get('company')}: "
+                f"- {e.get('position')} at {_company(e.get('company'))}: "
                 f"{_date_range(e.get('startDate'), e.get('endDate'), e.get('current'))}"
                 + (" (current)" if e.get("current") else "")
                 for e in exps
@@ -197,7 +214,7 @@ def build_chunks(data: dict, settings: Settings) -> list[Chunk]:
             url,
             _join(
                 pr.get("tagline"),
-                f"Built at: {pr['company']}" if pr.get("company") else None,
+                f"Built at: {_company(pr['company'])}" if pr.get("company") else None,
                 f"My role: {pr['role']}" if pr.get("role") else None,
                 f"Client: {client}" if client else ("Client: confidential (never name it)" if pr.get("confidential") else None),
                 f"Duration: {pr['duration']}" if pr.get("duration") else None,

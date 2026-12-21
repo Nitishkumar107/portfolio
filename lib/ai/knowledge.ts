@@ -95,6 +95,21 @@ function split(text: string): string[] {
   return pieces;
 }
 
+/** Company name plus its initials ("Hewlett-Packard Enterprises (HPE)") so a search for "HPE" finds it.
+ * Same rule as the gateway's ingest: 3+ words, hyphens split words, small words skipped. */
+const ACRONYM_SKIP = new Set(["of", "and", "the", "for", "&"]);
+function company(name: string | undefined): string | undefined {
+  if (!name) return name;
+  const initials = name
+    .split(/[\s-]+/)
+    .filter((w) => w && !ACRONYM_SKIP.has(w.toLowerCase()) && /^[a-z]/i.test(w))
+    .map((w) => w[0].toUpperCase())
+    .join("");
+  if (initials.length < 3 || name.toUpperCase().split(/\s+/).includes(initials))
+    return name;
+  return `${name} (${initials})`;
+}
+
 export function buildChunks(data: Raw): KnowledgeChunk[] {
   const chunks: KnowledgeChunk[] = [];
   const add = (id: string, title: string, url: string, text: string) => {
@@ -134,14 +149,14 @@ export function buildChunks(data: Raw): KnowledgeChunk[] {
       exps
         .map(
           (e) =>
-            `- ${e.position} at ${e.company}: ${range(e.startDate, e.endDate, e.current)}${e.current ? " (current)" : ""}`,
+            `- ${e.position} at ${company(e.company)}: ${range(e.startDate, e.endDate, e.current)}${e.current ? " (current)" : ""}`,
         )
         .join("\n"),
     );
   for (const e of exps) {
     add(
       e._id,
-      `${e.position || "Role"} at ${e.company}`,
+      `${e.position || "Role"} at ${company(e.company)}`,
       "/#experience",
       join(
         `Dates: ${range(e.startDate, e.endDate, e.current)}${e.current ? " (current role)" : ""}`,
@@ -177,7 +192,7 @@ export function buildChunks(data: Raw): KnowledgeChunk[] {
       `/projects/${pr.slug}`,
       join(
         pr.tagline,
-        pr.company && `Built at: ${pr.company}`,
+        pr.company && `Built at: ${company(pr.company)}`,
         pr.role && `My role: ${pr.role}`,
         clientLine,
         pr.duration && `Duration: ${pr.duration}`,

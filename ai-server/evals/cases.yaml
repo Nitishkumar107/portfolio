@@ -24,6 +24,11 @@
   q: Where did you study?
   all: [Radha Govind, Academy of Technology]
 
+- id: company-acronym
+  # the content says "Hewlett-Packard Enterprises"; visitors ask about "HPE"
+  q: What was your role at HPE?
+  all: [Lead Data Scientist]
+
 - id: career-list
   q: Where have you worked?
   all: [NstarX, Ganraj, HCL]
