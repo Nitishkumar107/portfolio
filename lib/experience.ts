@@ -38,9 +38,9 @@ export function mergedYears(ranges: DateRange[], now = new Date()): number {
   return total / MS_PER_YEAR;
 }
 
-/** Whole years for "N+ years of experience" badges. */
+/** Whole years for "N+ years of experience" badges, rounded to the nearest year (8.6 shows as 9). */
 export function experienceYearsLabel(ranges: DateRange[]): number | null {
-  const years = Math.floor(mergedYears(ranges));
+  const years = Math.round(mergedYears(ranges));
   return years > 0 ? years : null;
 }
 
