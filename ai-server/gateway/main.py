@@ -25,7 +25,17 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request, WebSocket
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import guard, lab_agent, lab_sql, matcher, scoper, studio, tour, tracing
+from . import (
+    guard,
+    lab_agent,
+    lab_sql,
+    lab_testagent,
+    matcher,
+    scoper,
+    studio,
+    tour,
+    tracing,
+)
 from .config import get_settings
 from .limits import GpuGate, RateLimiter
 from .metrics import Metrics
@@ -47,6 +57,7 @@ metrics = Metrics()
 limiter = RateLimiter(settings.rate_limit_requests, settings.rate_limit_window_s)
 http: httpx.AsyncClient  # created in lifespan
 agent: lab_agent.Agent  # created in lifespan (needs the sample DB)
+test_runner = lab_testagent.Runner(settings.lab_browser_channel)  # browser starts on the first run
 
 # ---------- voice (optional) ----------
 voice: dict = {"status": "off", "engines": None, "sessions": 0, "error": None}
@@ -171,6 +182,7 @@ async def lifespan(_: FastAPI):
     task = asyncio.create_task(background())
     yield
     task.cancel()
+    await test_runner.close()
     await http.aclose()
 
 
@@ -564,6 +576,59 @@ class AuditEntries(BaseModel):
 async def lab_agent_verify(body: AuditEntries) -> dict:
     """Re-check a (possibly edited) audit log: the page's "try tampering" button uses this."""
     return {"broken_at": lab_agent.AuditLog.verify(body.entries)}
+
+
+# ---------- Lab: self-healing test agent ----------
+class TestRunRequest(BaseModel):
+    version: str = Field(pattern="^v[123]$")
+    heal: bool = True
+
+
+@app.get("/v1/lab/test/info", dependencies=[Depends(require_key)])
+async def lab_test_info() -> dict:
+    return lab_testagent.info()
+
+
+async def _heal_llm(prompt: str, schema: dict) -> str:
+    """One heal decision; holds a GPU slot only for the model call, not for the browser work."""
+    if not await gate.acquire("lab"):
+        raise HTTPException(status_code=503, detail="busy")
+    try:
+        res = await http.post(
+            f"{settings.ollama_url}/api/chat",
+            json={
+                "model": settings.model_for("chat"),
+                "messages": [{"role": "user", "content": prompt}],
+                "format": schema,
+                "stream": False,
+                "think": False,
+                "keep_alive": -1,
+                "options": {"temperature": 0, "num_predict": 120},
+            },
+            timeout=60,
+        )
+        res.raise_for_status()
+        return res.json()["message"]["content"]
+    finally:
+        gate.release()
+
+
+@app.post("/v1/lab/test", dependencies=[Depends(require_key), Depends(rate_limit)])
+async def lab_test_run(body: TestRunRequest):
+    """Streams NDJSON: a "start" event, one "step" event per test step, then "done" (or "error")."""
+    metrics.count("test_runs")
+
+    async def events():
+        try:
+            async for event in test_runner.stream(body.version, body.heal, _heal_llm):
+                yield json.dumps(event, ensure_ascii=False) + "\n"
+        except HTTPException as exc:
+            yield json.dumps({"type": "error", "error": "busy" if exc.status_code == 503 else "failed"}) + "\n"
+        except Exception as exc:  # noqa: BLE001 - browser missing, crashed, etc.
+            log.error("test agent failed: %s", exc)
+            yield json.dumps({"type": "error", "error": "failed"}) + "\n"
+
+    return StreamingResponse(events(), media_type="application/x-ndjson", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
 # ---------- Studio helpers (owner only; the site checks the owner before calling) ----------

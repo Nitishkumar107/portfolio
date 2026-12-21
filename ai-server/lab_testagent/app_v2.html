@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Basecamp Gear · Release 2.0</title>
+<style>
+  body { font-family: Georgia, serif; margin: 0; background: #fffaf3; color: #2b2118; }
+  .topbar { background: #c2571a; color: #fff; padding: 14px 28px; display: flex; gap: 16px; align-items: center; }
+  .topbar .spacer { flex: 1; }
+  .topbar a, .topbar button { color: #fff; background: none; border: 1px solid #fff8; border-radius: 999px; padding: 6px 14px; font: inherit; cursor: pointer; text-decoration: none; }
+  .wrap { max-width: 760px; margin: 32px auto; padding: 28px; background: #fff; border-radius: 16px; border: 1px solid #f0e2d0; }
+  .field { margin-top: 14px; }
+  .field span { display: block; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #8a6d52; }
+  .field input { padding: 10px; width: 300px; border: 2px solid #f0e2d0; border-radius: 10px; font: inherit; }
+  .btn-primary { margin-top: 16px; padding: 10px 22px; background: #c2571a; color: #fff; border: 0; border-radius: 999px; font: inherit; cursor: pointer; }
+  .btn-ghost { margin-top: 16px; padding: 10px 22px; background: none; border: 2px solid #c2571a; color: #c2571a; border-radius: 999px; font: inherit; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 16px; }
+  .card { border: 1px solid #f0e2d0; border-radius: 12px; padding: 14px; }
+  .line { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px dashed #f0e2d0; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <strong>Basecamp Gear</strong><span class="spacer"></span>
+  <a href="#" class="help-link">Sign-in help</a>
+  <button class="bag-btn" aria-label="Open bag" hidden>Bag · <span class="bag-count">0</span></button>
+  <span>Release 2.0</span>
+</div>
+<div class="wrap">
+  <div class="screen" data-screen="signin">
+    <h1>Welcome to Basecamp</h1>
+    <form onsubmit="return false">
+      <label class="field"><span>Email address</span><input name="email" type="email" autocomplete="username"></label>
+      <label class="field"><span>Password</span><input name="password" type="password" autocomplete="current-password"></label>
+      <button type="button" class="btn-ghost" disabled>Sign in with SSO</button>
+      <button type="submit" class="btn-primary">Sign in</button>
+    </form>
+  </div>
+
+  <div class="screen" data-screen="shop" hidden>
+    <p class="greeting">Welcome back, <b class="who"></b></p>
+    <div class="grid"></div>
+  </div>
+
+  <div class="screen" data-screen="bag" hidden>
+    <h2>Your bag</h2>
+    <div class="lines"></div>
+    <button type="button" class="btn-ghost recalc">Recalculate</button>
+    <p class="sum">Order total <span data-testid="bag-total">₹0</span></p>
+    <button type="button" class="btn-primary" id="place-order">Place order</button>
+  </div>
+
+  <div class="screen" data-screen="done" hidden>
+    <h1>Order confirmed</h1>
+    <p>We'll email you when it ships.</p>
+  </div>
+</div>
+<script>
+  const QTY_BUG = false; // Release 2.1 sets this: the total ignores quantities
+  const PRODUCTS = [
+    { slug: "trail-2p-tent", name: "Trail 2P Tent", price: 7999 },
+    { slug: "headlamp", name: "Headlamp", price: 1299 },
+    { slug: "rain-jacket", name: "Rain Jacket", price: 4499 },
+  ];
+  const bag = {};
+  const $ = (s) => document.querySelector(s);
+  const inr = (n) => "₹" + n.toLocaleString("en-IN");
+  const show = (name) => document.querySelectorAll(".screen").forEach((s) => (s.hidden = s.dataset.screen !== name));
+
+  $("form").addEventListener("submit", () => {
+    const email = $('input[name="email"]').value, pw = $('input[name="password"]').value;
+    if (!email || !pw) return;
+    $(".who").textContent = email.split("@")[0];
+    $(".bag-btn").hidden = false;
+    show("shop");
+  });
+  $(".grid").innerHTML = PRODUCTS.map((p) =>
+    `<div class="card"><h3>${p.name}</h3><p>${inr(p.price)}</p>` +
+    `<button type="button" class="btn-primary" data-testid="add-to-bag-${p.slug}">Add to bag</button></div>`).join("");
+  PRODUCTS.forEach((p) => {
+    $(`[data-testid="add-to-bag-${p.slug}"]`).addEventListener("click", () => {
+      bag[p.slug] = (bag[p.slug] || 0) + 1;
+      $(".bag-count").textContent = Object.values(bag).reduce((a, b) => a + b, 0);
+    });
+  });
+  function render() {
+    $(".lines").innerHTML = PRODUCTS.filter((p) => bag[p.slug]).map((p) =>
+      `<div class="line"><span>${p.name}</span>` +
+      `<input type="number" min="1" name="qty[${p.slug}]" aria-label="Quantity for ${p.name}" value="${bag[p.slug]}" style="width:64px">` +
+      `<span>${inr(p.price * bag[p.slug])}</span></div>`).join("");
+    const total = PRODUCTS.reduce((s, p) => s + p.price * (bag[p.slug] ? (QTY_BUG ? 1 : bag[p.slug]) : 0), 0);
+    $('[data-testid="bag-total"]').textContent = inr(total);
+  }
+  $(".bag-btn").addEventListener("click", () => { render(); show("bag"); });
+  $(".recalc").addEventListener("click", () => {
+    PRODUCTS.forEach((p) => { const q = document.querySelector(`input[name="qty[${p.slug}]"]`); if (q) bag[p.slug] = Math.max(1, parseInt(q.value || "1", 10)); });
+    render();
+  });
+  $("#place-order").addEventListener("click", () => show("done"));
+</script>
+</body>
+</html>

@@ -5,6 +5,7 @@ import {
   Mic,
   PenTool,
   ShieldCheck,
+  TestTubeDiagonal,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -31,6 +32,13 @@ const DEMOS = [
     title: "Governed agent",
     tag: "Agents · governance",
     text: "A support agent that refunds and emails under a YAML policy: risky actions wait for your approval, every step is hash-chained.",
+  },
+  {
+    href: "/lab/test",
+    icon: TestTubeDiagonal,
+    title: "Self-healing tests",
+    tag: "QA agents",
+    text: "A UI test survives a full redesign: the agent repairs broken selectors and writes a patch, but reports real bugs instead of hiding them.",
   },
   {
     href: "/architect",

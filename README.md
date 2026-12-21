@@ -101,6 +101,17 @@ owner only (everyone else gets a 404).
   The six sample prompts skip Llama Guard (the 1B guard flagged "Handle ticket T-1003" as violent);
   typed messages are guarded with a support-desk context turn, which removes most of those false
   positives while still catching harmful requests.
+- **`/lab/test` (Self-healing tests)**: `ai-server/lab_testagent/checkout.test.yaml` was written for
+  Release 1.0 of a sample shop (`app_v1.html`). Release 2.0 (`app_v2.html`) renames every id, label and
+  button; Release 2.1 is 2.0 with a real pricing bug. The test runs in headless Chrome through
+  Playwright (`LAB_BROWSER_CHANNEL`, default the installed Chrome); every request is answered from
+  memory and anything else is aborted. When a selector stops matching exactly one visible element,
+  the model picks the intended element from a snapshot of the page, and code builds a stable selector
+  for it and checks it (unique, visible, right kind) before retrying. Exact-value checks narrow a
+  labelled wrapper to the element that holds the value. Failed assertions are reported as likely
+  bugs and never healed; no confident match means the step fails. Heals are remembered for 24 h when
+  the page and step are identical, so repeat runs need no model calls. Steps stream to the page as
+  NDJSON, and the run ends with a YAML patch for review.
 - **`/how-it-works`**: architecture, the enterprise mapping table and live gateway numbers
   (`GET /v1/stats` through `/api/ai/stats`): first-token time once a chat reaches the GPU, queue wait,
   tokens/s, voice reply time, today's counts, VRAM and loaded models.

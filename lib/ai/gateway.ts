@@ -384,3 +384,85 @@ export const agentDecide = (
 
 export const agentVerify = (entries: AuditEntry[], clientIp: string) =>
   agentPost<{ broken_at: number | null }>("/verify", { entries }, clientIp);
+
+// ---------- Lab: self-healing test agent ----------
+export type TestStep = {
+  n: number;
+  action: "goto" | "fill" | "click" | "expect_text";
+  intent: string | null;
+  selector: string | null;
+  status: "pending" | "passed" | "healed" | "bug" | "broken" | "skipped";
+  detail: string;
+  healed: {
+    selector: string;
+    old: string;
+    why_broken: string;
+    element: string;
+    reason: string;
+    confidence: string;
+    checks: string[];
+    cached: boolean;
+    llm_ms: number;
+  } | null;
+  expected: string | null;
+  actual: string | null;
+  shot: string | null;
+  ms: number;
+};
+
+export type TestEvent =
+  | { type: "start"; release: string; heal: boolean; total: number }
+  | ({ type: "step" } & TestStep)
+  | {
+      type: "done";
+      version: string;
+      release: string;
+      heal: boolean;
+      steps: TestStep[];
+      verdict: {
+        status: "passed" | "healed" | "bug" | "broken";
+        headline: string;
+        detail: string;
+      };
+      patch: string | null;
+      final_shot: string | null;
+      llm_calls: number;
+      blocked_requests: string[];
+      ms: number;
+    }
+  | { type: "error"; error: "busy" | "failed" };
+
+export type TestInfo = {
+  suite: string;
+  versions: { id: string; label: string; about: string }[];
+  apps: Record<string, string>;
+};
+
+export async function fetchTestInfo(): Promise<TestInfo> {
+  const res = await fetch(`${GATEWAY_URL}/v1/lab/test/info`, {
+    headers: headers("server"),
+    signal: AbortSignal.timeout(5_000),
+    next: { revalidate: 3600 },
+  });
+  if (!res.ok)
+    throw new GatewayError(`test info failed: ${res.status}`, res.status);
+  return res.json();
+}
+
+/** Starts a run; the response body is the gateway's NDJSON event stream. */
+export async function startTestRun(
+  version: string,
+  heal: boolean,
+  clientIp: string,
+): Promise<Response> {
+  const res = await fetch(`${GATEWAY_URL}/v1/lab/test`, {
+    method: "POST",
+    headers: { ...headers(clientIp), "Content-Type": "application/json" },
+    body: JSON.stringify({ version, heal }),
+    signal: AbortSignal.timeout(170_000),
+    cache: "no-store",
+  });
+  if (!res.ok || !res.body)
+    throw new GatewayError(`test run failed: ${res.status}`, res.status);
+  return res;
+}
