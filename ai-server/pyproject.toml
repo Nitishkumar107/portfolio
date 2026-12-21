@@ -14,6 +14,7 @@ dependencies = [
   "opentelemetry-exporter-otlp-proto-http>=1.28",
   "sqlglot>=30.41.0",
   "playwright>=1.66.1",
+  "prometheus-client>=0.21",
 ]
 
 [project.optional-dependencies]

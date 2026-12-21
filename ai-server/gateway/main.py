@@ -25,7 +25,8 @@ from contextlib import asynccontextmanager
 import httpx
 import yaml
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, WebSocket
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, Field
 
 from . import (
@@ -44,7 +45,7 @@ from . import (
 )
 from .config import ROOT, get_settings
 from .limits import GpuGate, RateLimiter
-from .metrics import Metrics
+from .metrics import Metrics, StateCollector
 from .persona import build_system_prompt, group_docs
 from .rag import Index
 from .voice.token import TokenVerifier
@@ -293,6 +294,38 @@ async def health() -> dict:
     }
 
 
+def _prom_state() -> dict:
+    idle = scheduler.snapshot()
+    swap = model_mgr.snapshot()
+    evals = next((j["summary"] for j in idle["jobs"] if j["name"] == "evals" and j.get("summary")), None)
+    return {
+        "gpu": metrics._gpu,  # refreshed by /metrics just before collecting
+        "queue_active": gate.active,
+        "queue_waiting": gate.waiting,
+        "queue_slots": gate.max,
+        "voice_sessions": voice["sessions"],
+        "index_chunks": len(index.chunks),
+        "idle_for_s": idle["idle_for_s"],
+        "uptime_s": int(time.time() - metrics.started),
+        "mode": swap["mode"],
+        "modes": dict(BASE_MODEL),
+        "swaps": swap["swaps"],
+        "last_swap_s": (swap["last_swap"] or {}).get("seconds"),
+        "jobs": idle["jobs"],
+        "evals": evals,
+    }
+
+
+metrics.registry.register(StateCollector(_prom_state))
+
+
+@app.get("/metrics", dependencies=[Depends(require_key)], include_in_schema=False)
+async def prometheus_metrics() -> Response:
+    """Prometheus scrape endpoint for the Grafana dashboard (counts and timings only, no visitor data)."""
+    await metrics.gpu()
+    return Response(generate_latest(metrics.registry), media_type=CONTENT_TYPE_LATEST)
+
+
 @app.get("/v1/stats", dependencies=[Depends(require_key)])
 async def stats() -> dict:
     """Public-safe numbers for the "How this site works" page (no visitor data)."""
@@ -374,7 +407,7 @@ async def chat_completions(request: Request):
     if not await gate.acquire("chat"):
         return JSONResponse({"error": {"message": "busy", "type": "queue_timeout"}}, status_code=503, headers={"Retry-After": "10"})
 
-    metrics.queue_wait_ms.append(round((time.perf_counter() - waited) * 1000))
+    metrics.observe_queue_wait(round((time.perf_counter() - waited) * 1000))
 
     url = f"{settings.ollama_url}/v1/chat/completions"
     span_cm = tracing.span(
@@ -1017,7 +1050,7 @@ async def ingest() -> dict:
 def _voice_turn(m: dict) -> None:
     scheduler.touch()
     if m.get("first_audio_ms"):
-        metrics.voice_reply_ms.append(m["first_audio_ms"])
+        metrics.observe_voice_reply(m["first_audio_ms"])
 
 
 
