@@ -7,7 +7,7 @@
 
 - id: nim-project
   q: What did you build with NVIDIA NIM?
-  any: [GenAI Lab, on-prem]
+  any: [GenAI Lab, on-prem, DGX]
   source: GenAI Lab
 
 - id: confidential-client

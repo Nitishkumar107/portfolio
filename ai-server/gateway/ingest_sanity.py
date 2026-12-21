@@ -32,7 +32,7 @@ QUERY = """{
     _id, title, "slug": slug.current, tagline, category, role, duration, client, confidential,
     visibility, problem, "solution": pt::text(solution), results[]{metric, value, context},
     stackGroups[]{label, items}, highlights, liveUrl, githubUrl, demoUrl, aiNotes,
-    "company": company->company, "technologies": technologies[]->name
+    "company": company->company, "companyId": company._ref, "technologies": technologies[]->name
   },
   "skills": *[_type == "skill"]{ name, category },
   "services": *[_type == "service"]{
@@ -137,6 +137,14 @@ def build_chunks(data: dict, settings: Settings) -> list[Chunk]:
     )
 
     # ---- experience ----
+    # Projects reference the job they were built in; list them on that job so a question about a
+    # tool in its tech list ("what did you build with X?") finds the project, not only the bullets.
+    built_at: dict[str, list[str]] = {}
+    for pr in data.get("projects") or []:
+        if pr.get("companyId") and pr.get("title"):
+            built_at.setdefault(pr["companyId"].removeprefix("drafts."), []).append(
+                pr["title"] + (f": {pr['tagline']}" if pr.get("tagline") else "")
+            )
     for e in data.get("experiences") or []:
         title = f"{e.get('position') or 'Role'} at {e.get('company')}"
         role_type = e.get("roleType")
@@ -153,6 +161,7 @@ def build_chunks(data: dict, settings: Settings) -> list[Chunk]:
                 e.get("description"),
                 _bullets("Responsibilities", e.get("responsibilities")),
                 _bullets("Achievements", e.get("achievements")),
+                _bullets("Projects built in this role (see each project for details)", built_at.get(e["_id"].removeprefix("drafts."))),
                 "Technologies: " + ", ".join(e["technologies"]) if e.get("technologies") else None,
             ),
         )

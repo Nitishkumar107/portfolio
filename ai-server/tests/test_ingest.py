@@ -65,3 +65,18 @@ def test_clean_strips_latex():
     assert _clean(r"Cut latency by $\sim$40\%") == "Cut latency by ~40%"
     assert _clean(r"Saved $\mathbf{90\%}$ of time") == "Saved 90% of time"
     assert _clean("Cut cost from $40k to $5k") == "Cut cost from $40k to $5k"  # money is not LaTeX
+
+
+def test_experience_lists_projects_built_there(settings):
+    data = {
+        **DATA,
+        "projects": [
+            *DATA["projects"],
+            {"_id": "p-lab", "title": "GenAI Lab", "tagline": "On-prem GenAI.", "companyId": "exp-1"},
+            {"_id": "p-draft", "title": "Draft Ref", "companyId": "drafts.exp-1"},
+        ],
+    }
+    exp = _by_doc(build_chunks(data, settings))["exp-1"][0].text
+    assert "- GenAI Lab: On-prem GenAI." in exp
+    assert "- Draft Ref" in exp
+    assert "Public One" not in exp
