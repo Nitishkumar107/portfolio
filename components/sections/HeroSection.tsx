@@ -25,6 +25,7 @@ const HERO_QUERY = defineQuery(`*[_id == "singleton-profile"][0]{
 }`);
 
 import { experienceYearsLabel } from "@/lib/experience";
+import { TourButton } from "../tour/TourButton";
 import { LayoutTextFlip } from "../ui/layout-text-flip";
 import { VoiceCallButton } from "../voice/VoiceCallButton";
 
@@ -150,6 +151,8 @@ async function HeroSection() {
                 </Link>
 
                 <VoiceCallButton firstName={profile.firstName} />
+
+                <TourButton />
 
                 <Link
                   href="/architect"

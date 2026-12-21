@@ -1,13 +1,13 @@
 "use client";
 
 import { Mic, MicOff, Phone, PhoneOff, ShieldCheck } from "lucide-react";
-import { useEffect, useRef } from "react";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { type AvatarState, TwinAvatar } from "./TwinAvatar";
 import { type CallStatus, useVoiceCall } from "./useVoiceCall";
 
 const LABELS: Record<CallStatus, string> = {
@@ -32,50 +32,18 @@ function Orb({
   readLevel: () => number;
   onTap: () => void;
 }) {
-  const ref = useRef<HTMLButtonElement>(null);
-  const live = LIVE.includes(status);
-
-  // Scale the orb with the current voice level, without re-rendering React every frame.
-  useEffect(() => {
-    if (!live) return;
-    let frame = 0;
-    let smooth = 0;
-    const tick = () => {
-      smooth = smooth * 0.75 + readLevel() * 0.25;
-      ref.current?.style.setProperty("--level", smooth.toFixed(3));
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [live, readLevel]);
-
-  const tint =
-    status === "speaking"
-      ? "from-violet-500 to-fuchsia-500"
-      : status === "thinking"
-        ? "from-amber-400 to-violet-500"
-        : status === "hearing"
-          ? "from-emerald-400 to-sky-500"
-          : "from-sky-500 to-violet-500";
-
+  const state: AvatarState = LIVE.includes(status)
+    ? (status as AvatarState)
+    : "idle";
   return (
     <button
-      ref={ref}
       type="button"
       onClick={onTap}
       disabled={status !== "speaking"}
       aria-label={status === "speaking" ? "Interrupt" : LABELS[status]}
       className="relative mx-auto flex size-40 items-center justify-center disabled:cursor-default"
-      style={{ "--level": 0 } as React.CSSProperties}
     >
-      <span
-        className={`absolute inset-0 rounded-full bg-gradient-to-br ${tint} opacity-25 blur-2xl transition-transform duration-75`}
-        style={{ transform: "scale(calc(1 + var(--level) * 0.6))" }}
-      />
-      <span
-        className={`relative size-28 rounded-full bg-gradient-to-br ${tint} shadow-[0_0_60px_rgba(139,92,246,0.45)] transition-transform duration-75 ${status === "thinking" ? "animate-pulse" : ""}`}
-        style={{ transform: "scale(calc(1 + var(--level) * 0.25))" }}
-      />
+      <TwinAvatar state={state} readLevel={readLevel} size={140} />
     </button>
   );
 }

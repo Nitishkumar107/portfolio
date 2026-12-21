@@ -13,6 +13,7 @@ Callers pass the end user's IP in X-Client-IP for rate limiting.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import hmac
 import json
 import logging
@@ -21,10 +22,10 @@ from contextlib import asynccontextmanager
 
 import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, WebSocket
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import guard, matcher, scoper, tracing
+from . import guard, matcher, scoper, studio, tour, tracing
 from .config import get_settings
 from .limits import GpuGate, RateLimiter
 from .persona import build_system_prompt, group_docs
@@ -148,6 +149,11 @@ async def lifespan(_: FastAPI):
                 voice["engines"].stt.hotwords = _hotwords()
                 voice["status"] = "ready"
                 log.info("voice ready in %.1fs", time.perf_counter() - started)
+                for persona in tour.PERSONAS:  # pre-render so the first visitor doesn't wait
+                    try:
+                        await _tour(persona)
+                    except Exception as exc:  # noqa: BLE001
+                        log.warning("tour %s not pre-rendered: %s", persona, exc)
             except Exception as exc:  # noqa: BLE001  (e.g. voice extra not installed)
                 voice["status"], voice["error"] = "unavailable", str(exc)
                 log.warning("voice unavailable: %s", exc)
@@ -403,6 +409,84 @@ async def match_fit(body: MatchRequest) -> dict:
         if s is not None:
             s.set_attribute("output.value", json.dumps(result)[:4000])
     return {"safe": True, "match": result}
+
+
+# ---------- Studio helpers (owner only; the site checks the owner before calling) ----------
+class DraftRequest(BaseModel):
+    kind: str = Field(pattern="^(project|experience)$")
+    notes: str = Field(min_length=40, max_length=12000)
+
+
+@app.post("/v1/studio/draft", dependencies=[Depends(require_key)])
+async def studio_draft(body: DraftRequest) -> dict:
+    if not await gate.acquire():
+        raise HTTPException(status_code=503, detail="busy")
+    try:
+        fields = await studio.draft(body.kind, body.notes, index.profile.get("name") or "the engineer", settings, http)
+    except (httpx.HTTPError, json.JSONDecodeError, KeyError) as exc:
+        log.error("draft failed: %s", exc)
+        raise HTTPException(status_code=502, detail="draft_failed") from exc
+    finally:
+        gate.release()
+    return {"fields": fields}
+
+
+class PreviewRequest(BaseModel):
+    kind: str = Field(pattern="^(project|experience)$")
+    doc: dict
+    question: str = Field(min_length=3, max_length=500)
+
+
+@app.post("/v1/studio/preview", dependencies=[Depends(require_key)])
+async def studio_preview(body: PreviewRequest) -> dict:
+    if not body.doc.get("_id"):
+        raise HTTPException(status_code=422, detail="doc needs an _id")
+    if not await gate.acquire():
+        raise HTTPException(status_code=503, detail="busy")
+    try:
+        return await studio.preview_answer(body.kind, body.doc, body.question, index.profile, settings, http)
+    except (httpx.HTTPError, KeyError) as exc:
+        log.error("preview failed: %s", exc)
+        raise HTTPException(status_code=502, detail="preview_failed") from exc
+    finally:
+        gate.release()
+
+
+# ---------- guided tour ----------
+tours = tour.TourCache(settings.index_path.parent / "tour")
+
+
+def _content_hash() -> str:
+    return hashlib.sha256("|".join(sorted(c.hash for c in index.chunks)).encode()).hexdigest()[:16]
+
+
+async def _tour(persona: str) -> dict:
+    engines = voice["engines"]
+    if engines is None:
+        raise HTTPException(status_code=503, detail="voice_not_ready")
+    return await tours.get_or_build(
+        persona, chunks=index.chunks, content_hash=_content_hash(), owner=index.profile.get("name") or "the engineer",
+        tts=engines.tts, settings=settings, client=http,
+    )
+
+
+@app.get("/v1/tour/{persona}", dependencies=[Depends(require_key)])
+async def get_tour(persona: str) -> dict:
+    if persona not in tour.PERSONAS:
+        raise HTTPException(status_code=404, detail="unknown persona")
+    try:
+        return await _tour(persona)
+    except (httpx.HTTPError, json.JSONDecodeError, KeyError, ValueError) as exc:
+        log.error("tour failed: %s", exc)
+        raise HTTPException(status_code=502, detail="tour_failed") from exc
+
+
+@app.get("/v1/tour/{persona}/{i}.wav", dependencies=[Depends(require_key)])
+async def get_tour_audio(persona: str, i: int) -> FileResponse:
+    path = tours.audio_path(persona, i) if persona in tour.PERSONAS and 0 <= i < 20 else None
+    if path is None or not path.exists():
+        raise HTTPException(status_code=404, detail="not found")
+    return FileResponse(path, media_type="audio/wav")
 
 
 # ---------- ingestion ----------

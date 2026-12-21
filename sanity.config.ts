@@ -14,6 +14,11 @@ import { visionTool } from "@sanity/vision";
 import { defineConfig } from "sanity";
 import { presentationTool } from "sanity/presentation";
 import { structureTool } from "sanity/structure";
+import {
+  AI_ACTION_TYPES,
+  AskTwinAction,
+  DraftWithAiAction,
+} from "./sanity/actions/aiActions";
 import { apiVersion, dataset, projectId } from "./sanity/env";
 import { schema } from "./sanity/schemaTypes";
 import { privateSchema } from "./sanity/schemaTypes/private";
@@ -31,6 +36,13 @@ export default defineConfig([
     subtitle: "Public site content",
     icon: RocketIcon,
     schema,
+    document: {
+      // Local-AI helpers on projects and experience (owner only, see /api/studio/*)
+      actions: (prev, { schemaType }) =>
+        AI_ACTION_TYPES.has(schemaType)
+          ? [...prev, DraftWithAiAction, AskTwinAction]
+          : prev,
+    },
     plugins: [
       structureTool({ structure, title: "Content" }),
       // Vision is for querying with GROQ from inside the Studio

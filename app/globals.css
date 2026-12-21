@@ -138,3 +138,12 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Guided tour: the section being narrated */
+.tour-highlight {
+  outline: 3px solid var(--primary);
+  outline-offset: -8px;
+  border-radius: 1.5rem;
+  transition: outline-color 0.3s ease;
+  scroll-margin-top: 1rem;
+}

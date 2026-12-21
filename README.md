@@ -61,6 +61,23 @@ owner only (everyone else gets a 404).
 
 `NEXT_PUBLIC_LEADS_DATASET` sets the dataset of the Studio's private workspace (default `leads`).
 
+### Guided tour, avatar and Studio AI actions
+
+- **60-second tour** (hero button, shown when the voice engine is up): two scripts, "I'm hiring" and
+  "I need an AI solution", written by the local LLM from the indexed content and pre-rendered with
+  Kokoro (`ai-server/data/tour/`). The cache key includes the content hash, so publishing in Sanity
+  produces a fresh tour. Sentences with numbers that aren't in the content, or with gendered pronouns,
+  are dropped. The player scrolls to and highlights each homepage section, skips sections that are
+  switched off, and pauses when the visitor asks a question.
+- **Talking avatar** in the voice call: an SVG face whose mouth follows the twin's audio level, with
+  blinking and listening/thinking poses. No GPU use.
+- **Studio actions** on projects and experience (owner only: sign in on the site with an
+  `OWNER_EMAILS` account first):
+  - *Draft with AI*: paste rough notes and the fields are filled in. Any sentence or result with a
+    number that isn't in the notes is dropped; empty results never overwrite existing fields.
+  - *Ask the twin*: answers a question using only the open draft, formatted exactly as the index will
+    see it, so you can check the twin before publishing.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
