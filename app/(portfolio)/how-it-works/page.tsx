@@ -18,6 +18,7 @@ const ARCHITECTURE = `flowchart LR
     gw --> guard["Llama Guard 3 1B\\nsafety check"]
     gw --> rag["Hybrid retrieval\\nbge-m3 vectors + BM25"]
     gw --> llm["Qwen3 14B (Q4)\\nvia Ollama"]
+    gw -. "swapped in on demand" .-> vl["Qwen3-VL 8B\\nvision + chat fallback"]
     gw --> stt["faster-whisper\\nlarge-v3-turbo"]
     gw --> tts["Kokoro TTS + Silero VAD\\n(CPU)"]
   end
@@ -52,7 +53,7 @@ const MAPPING: [string, string, string][] = [
   ],
   [
     "Capacity",
-    "Priority queue: voice, then chat, then demos, then background jobs",
+    "Priority queue: voice, then chat, then demos, then background jobs; models swapped on demand when VRAM is short",
     "Multi-tenant scheduling on shared GPUs",
   ],
 ];

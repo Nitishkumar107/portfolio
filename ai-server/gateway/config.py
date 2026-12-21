@@ -17,6 +17,12 @@ class Settings(BaseSettings):
     chat_model: str = "qwen3:14b"
     guard_model: str = "llama-guard3:1b"
     embed_model: str = "bge-m3"
+    # On-demand swap: the Vision Lab replaces the chat model with this vision-language model,
+    # which also answers chat (as an 8B fallback) until vision has been unused for vision_hold_s.
+    vision_model: str = "qwen3-vl:8b-instruct"
+    vision_num_ctx: int = 8192
+    model_swap_enabled: bool = True
+    vision_hold_s: float = 300.0
     # Ollama's /v1 endpoint cannot set num_ctx per request, and its default (32k) would push
     # qwen3:14b + guard past 16 GB VRAM. At startup we create derived models with a fixed context.
     chat_num_ctx: int = 8192
@@ -24,7 +30,7 @@ class Settings(BaseSettings):
     runtime_models: dict[str, str] = {}  # filled at startup: role -> derived model name
 
     def model_for(self, role: str) -> str:
-        """Model name to call for 'chat' | 'guard' | 'embed' (derived model if one was created)."""
+        """Model name to call for 'chat' | 'guard' | 'embed' | 'vision' (derived model if one was created)."""
         return self.runtime_models.get(role) or getattr(self, f"{role}_model")
 
     # Sanity (read-only)

@@ -4,6 +4,7 @@ import {
   FileSearch,
   Mic,
   PenTool,
+  ScanText,
   ShieldCheck,
   TestTubeDiagonal,
 } from "lucide-react";
@@ -14,7 +15,7 @@ import { AskTwinButton } from "@/components/pitch/AskTwinButton";
 export const metadata: Metadata = {
   title: "AI Lab: live demos",
   description:
-    "Live demos of the AI systems I build, running on my own GPU: NL2SQL on a sample database, an AI solution architect, a job fit checker and a voice twin.",
+    "Live demos of the AI systems I build, running on my own GPU: NL2SQL on a sample database, a governed agent, self-healing tests, an invoice reader, an AI solution architect, a job fit checker and a voice twin.",
   alternates: { canonical: "/lab" },
 };
 
@@ -39,6 +40,13 @@ const DEMOS = [
     title: "Self-healing tests",
     tag: "QA agents",
     text: "A UI test survives a full redesign: the agent repairs broken selectors and writes a patch, but reports real bugs instead of hiding them.",
+  },
+  {
+    href: "/lab/vision",
+    icon: ScanText,
+    title: "Invoice reader",
+    tag: "Vision · model swap",
+    text: "A local vision model reads an invoice and code checks every number. Watch the GPU swap models to make room.",
   },
   {
     href: "/architect",

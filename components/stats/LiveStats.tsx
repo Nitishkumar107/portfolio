@@ -28,6 +28,15 @@ type Stats = {
     temperature_c: number;
   } | null;
   loaded_models?: { name: string; vram_gb: number }[];
+  swap?: {
+    mode: "standard" | "vision";
+    swapping: string | null;
+    hold_s: number;
+    swaps: number;
+    last_swap: { to: string; seconds: number; at: number } | null;
+    standard: string;
+    vision: string;
+  };
   queue?: { active: number; waiting: number; max: number };
   voice?: { status: string; sessions: number; max: number };
   index?: { chunks: number; updated_at?: string | null };
@@ -247,6 +256,18 @@ export function LiveStats() {
               voice detection run on the CPU.
             </p>
           ) : null}
+          {stats.swap && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              {stats.swap.swapping
+                ? `Swapping models right now (to ${stats.swap.swapping} mode).`
+                : stats.swap.mode === "vision"
+                  ? `Vision mode: the invoice reader loaded ${stats.swap.vision}, which also answers chat until vision is unused for ${Math.round(stats.swap.hold_s / 60)} min.`
+                  : `Chat runs on ${stats.swap.standard}. The invoice reader swaps in ${stats.swap.vision} on demand.`}
+              {stats.swap.last_swap
+                ? ` Last swap took ${stats.swap.last_swap.seconds} s, ${ago(stats.swap.last_swap.at)}.`
+                : ""}
+            </p>
+          )}
         </div>
       )}
       {stats.idle && <IdleJobs idle={stats.idle} />}

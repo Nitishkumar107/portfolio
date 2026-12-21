@@ -468,3 +468,119 @@ export async function startTestRun(
     throw new GatewayError(`test run failed: ${res.status}`, res.status);
   return res;
 }
+
+// ---------- Lab: vision (on-demand model swap) ----------
+export type SwapState = {
+  mode: "standard" | "vision";
+  chat_model: string;
+  swapping: string | null;
+  hold_s: number;
+  vision_idle_s: number | null;
+  swaps: number;
+  last_swap: { to: string; seconds: number; at: number } | null;
+  standard: string;
+  vision: string;
+};
+
+export type VisionInfo = {
+  samples: { id: string; title: string; note: string }[];
+  max_image_mb: number;
+  enabled: boolean;
+  swap: SwapState;
+};
+
+export type InvoiceLine = {
+  description: string;
+  quantity: number | null;
+  unit_price: number | null;
+  amount: number | null;
+};
+
+export type Invoice = {
+  vendor: string;
+  invoice_number: string | null;
+  date: string | null;
+  currency: string | null;
+  items: InvoiceLine[];
+  subtotal: number | null;
+  tax_rate_percent: number | null;
+  tax: number | null;
+  total: number | null;
+};
+
+export type InvoiceCheck = {
+  id: string;
+  label: string;
+  ok: boolean | null;
+  detail: string;
+  field?: string;
+  expected?: number;
+};
+
+export type VisionEvent =
+  | { type: "start"; mode: string; model: string; sample: string | null }
+  | {
+      type: "swap";
+      status: "loading";
+      unload: string;
+      load: string;
+    }
+  | { type: "swap"; status: "done"; seconds: number; hold_s: number }
+  | { type: "reading" }
+  | {
+      type: "result";
+      invoice: Invoice;
+      checks: InvoiceCheck[];
+      summary: {
+        passed: number;
+        failed: number;
+        unchecked: number;
+        corrected_total?: number;
+        difference?: number;
+      };
+      read_s: number;
+      model: string;
+    }
+  | { type: "error"; error: "busy" | "failed" };
+
+export async function fetchVisionInfo(): Promise<VisionInfo> {
+  const res = await fetch(`${GATEWAY_URL}/v1/lab/vision/info`, {
+    headers: headers("server"),
+    signal: AbortSignal.timeout(5_000),
+    cache: "no-store",
+  });
+  if (!res.ok)
+    throw new GatewayError(`vision info failed: ${res.status}`, res.status);
+  return res.json();
+}
+
+export async function fetchVisionSample(id: string): Promise<Response> {
+  const res = await fetch(
+    `${GATEWAY_URL}/v1/lab/vision/sample/${encodeURIComponent(id)}`,
+    {
+      headers: headers("server"),
+      signal: AbortSignal.timeout(10_000),
+      next: { revalidate: 86400 },
+    },
+  );
+  if (!res.ok)
+    throw new GatewayError(`vision sample failed: ${res.status}`, res.status);
+  return res;
+}
+
+/** Starts a read; the response body is the gateway's NDJSON event stream. */
+export async function startVisionRun(
+  input: { sample: string } | { image: string },
+  clientIp: string,
+): Promise<Response> {
+  const res = await fetch(`${GATEWAY_URL}/v1/lab/vision`, {
+    method: "POST",
+    headers: { ...headers(clientIp), "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+    signal: AbortSignal.timeout(280_000),
+    cache: "no-store",
+  });
+  if (!res.ok || !res.body)
+    throw new GatewayError(`vision run failed: ${res.status}`, res.status);
+  return res;
+}

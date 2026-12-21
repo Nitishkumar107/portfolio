@@ -112,6 +112,18 @@ owner only (everyone else gets a 404).
   bugs and never healed; no confident match means the step fails. Heals are remembered for 24 h when
   the page and step are identical, so repeat runs need no model calls. Steps stream to the page as
   NDJSON, and the run ends with a YAML patch for review.
+- **`/lab/vision` (Invoice reader) and on-demand model swap**: the 14B chat model and a vision model
+  don't both fit in 16 GB, so `gateway/models.py` swaps them. Reading an image takes every GPU slot
+  (waiting for any running answer), unloads `portfolio-chat`, loads `portfolio-vision`
+  (`VISION_MODEL`, default `qwen3-vl:8b-instruct`, `ollama pull qwen3-vl:8b-instruct` first) and points chat at it, so
+  the site keeps answering on the 8B. After `VISION_HOLD_S` (default 300 s) without vision use and with
+  the GPU idle, it swaps back. The model only transcribes the invoice into a JSON schema;
+  `gateway/lab_vision.py` checks every line, the subtotal, the tax at the printed rate, the total and
+  the date, and marks unreadable values as unchecked rather than wrong. The three sample invoices
+  (fictional vendors, `ai-server/lab_vision/make_samples.py`) include one with the vendor's own
+  arithmetic slip. Uploads are shrunk in the browser and read in memory, never stored. The same
+  manager re-pins the current chat model every minute, because Ollama's `/v1` endpoint resets
+  keep-alive to 5 minutes on each call. `MODEL_SWAP_ENABLED=false` turns the demo off.
 - **Idle-time jobs** (`gateway/jobs.py`): run only after `IDLE_AFTER_S` (default 600 s) with no visitor
   requests and no voice call, use the GPU at the lowest priority, and stop at their next checkpoint
   when a visitor arrives (retried in the next quiet window). *Content re-index* (6 h) catches Sanity

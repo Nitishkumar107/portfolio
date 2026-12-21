@@ -13,6 +13,7 @@ Callers pass the end user's IP in X-Client-IP for rate limiting.
 from __future__ import annotations
 
 import asyncio
+import base64
 import hashlib
 import hmac
 import json
@@ -33,7 +34,9 @@ from . import (
     lab_agent,
     lab_sql,
     lab_testagent,
+    lab_vision,
     matcher,
+    models,
     scoper,
     studio,
     tour,
@@ -61,6 +64,22 @@ limiter = RateLimiter(settings.rate_limit_requests, settings.rate_limit_window_s
 http: httpx.AsyncClient  # created in lifespan
 agent: lab_agent.Agent  # created in lifespan (needs the sample DB)
 test_runner = lab_testagent.Runner(settings.lab_browser_channel)  # browser starts on the first run
+
+
+def _set_chat_model(model: str) -> None:
+    settings.runtime_models["chat"] = model  # every caller asks settings.model_for("chat")
+
+
+# Model names are the derived ones once _create_runtime_models has run (see _warm_up)
+model_mgr = models.ModelManager(
+    gate=gate,
+    client=lambda: http,
+    ollama_url=settings.ollama_url,
+    models={"standard": settings.chat_model, "vision": settings.vision_model},
+    hold_s=settings.vision_hold_s,
+    on_change=_set_chat_model,
+)
+BASE_MODEL = {"standard": settings.chat_model, "vision": settings.vision_model}
 
 # ---------- voice (optional) ----------
 voice: dict = {"status": "off", "engines": None, "sessions": 0, "error": None}
@@ -114,7 +133,10 @@ async def _create_runtime_models() -> None:
     Cheap: Ollama reuses the base weights, only a small manifest is written. On failure we fall
     back to the base model, which still works but with Ollama's default context size.
     """
-    for role, num_ctx in (("chat", settings.chat_num_ctx), ("guard", settings.guard_num_ctx)):
+    roles = [("chat", settings.chat_num_ctx), ("guard", settings.guard_num_ctx)]
+    if settings.model_swap_enabled:
+        roles.append(("vision", settings.vision_num_ctx))
+    for role, num_ctx in roles:
         base, alias = getattr(settings, f"{role}_model"), f"portfolio-{role}"
         try:
             res = await http.post(
@@ -132,6 +154,12 @@ async def _create_runtime_models() -> None:
 async def _warm_up() -> None:
     """Load the hot-set models into VRAM and keep them there (keep_alive=-1)."""
     await _create_runtime_models()
+    model_mgr.models.update(standard=settings.model_for("chat"), vision=settings.model_for("vision"))
+    # A restart during vision mode leaves the vision model in VRAM: free it before loading the 14B
+    try:
+        await http.post(f"{settings.ollama_url}/api/generate", json={"model": settings.model_for("vision"), "keep_alive": 0}, timeout=60)
+    except Exception as exc:  # noqa: BLE001
+        log.debug("vision unload at startup: %s", exc)
     for model, path, body in (
         (settings.model_for("embed"), "/api/embed", {"input": "warm up"}),
         (settings.model_for("guard"), "/api/chat", {"messages": [{"role": "user", "content": "hi"}], "stream": False}),
@@ -184,7 +212,9 @@ async def lifespan(_: FastAPI):
 
     task = asyncio.create_task(background())
     idle_task = asyncio.create_task(scheduler.loop())
+    model_task = asyncio.create_task(model_mgr.loop(list))
     yield
+    model_task.cancel()
     idle_task.cancel()
     task.cancel()
     await test_runner.close()
@@ -243,7 +273,7 @@ async def health() -> dict:
         return any(k == name or k.startswith(f"{name}:") or k.split(":")[0] == name for k in loaded)
 
     models = {
-        "chat": {"name": settings.chat_model, "loaded": is_loaded(settings.model_for("chat"))},
+        "chat": {"name": BASE_MODEL[model_mgr.mode], "loaded": is_loaded(settings.model_for("chat")), "mode": model_mgr.mode},
         "guard": {"name": settings.guard_model, "loaded": is_loaded(settings.model_for("guard"))},
         "embed": {"name": settings.embed_model, "loaded": is_loaded(settings.model_for("embed"))},
     }
@@ -279,7 +309,8 @@ async def stats() -> dict:
         **snap,
         "loaded_models": loaded,
         "idle": scheduler.snapshot(),
-        "models": {"chat": settings.chat_model, "guard": settings.guard_model, "embed": settings.embed_model},
+        "models": {"chat": BASE_MODEL[model_mgr.mode], "guard": settings.guard_model, "embed": settings.embed_model},
+        "swap": {**model_mgr.snapshot(), "standard": settings.chat_model, "vision": settings.vision_model},
         "queue": {"active": gate.active, "waiting": gate.waiting, "max": gate.max},
         "voice": {"status": voice["status"], "sessions": voice["sessions"], "max": settings.voice_max_sessions},
         "index": {"chunks": len(index.chunks), "updated_at": index.updated_at},
@@ -658,6 +689,103 @@ async def lab_test_run(body: TestRunRequest):
         except Exception as exc:  # noqa: BLE001 - browser missing, crashed, etc.
             log.error("test agent failed: %s", exc)
             yield json.dumps({"type": "error", "error": "failed"}) + "\n"
+
+    return StreamingResponse(events(), media_type="application/x-ndjson", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+# ---------- Lab: vision (on-demand model swap) ----------
+class VisionRequest(BaseModel):
+    sample: str | None = Field(None, max_length=40)
+    image: str | None = Field(None, max_length=4_300_000)  # base64 of at most 3 MB
+
+
+@app.get("/v1/lab/vision/info", dependencies=[Depends(require_key)])
+async def lab_vision_info() -> dict:
+    return {
+        **lab_vision.info(),
+        "enabled": settings.model_swap_enabled,
+        "swap": {**model_mgr.snapshot(), "standard": settings.chat_model, "vision": settings.vision_model},
+    }
+
+
+@app.get("/v1/lab/vision/sample/{sample_id}", dependencies=[Depends(require_key)])
+async def lab_vision_sample(sample_id: str):
+    try:
+        return FileResponse(lab_vision.sample_path(sample_id), media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+    except KeyError:
+        raise HTTPException(404, "Unknown sample") from None
+
+
+async def _read_invoice(image: bytes) -> dict:
+    body = {
+        "model": settings.model_for("vision"),
+        "messages": [{"role": "user", "content": lab_vision.PROMPT, "images": [base64.b64encode(image).decode()]}],
+        "format": lab_vision.SCHEMA,
+        "stream": False,
+        "think": False,
+        "keep_alive": -1,
+        "options": {"temperature": 0, "num_predict": 1500},
+    }
+    if not await gate.acquire("lab"):
+        raise HTTPException(503, "busy")
+    try:
+        res = await http.post(f"{settings.ollama_url}/api/chat", json=body, timeout=180)
+        res.raise_for_status()
+    finally:
+        gate.release()
+    return json.loads(res.json()["message"]["content"])
+
+
+@app.post("/v1/lab/vision", dependencies=[Depends(require_key), Depends(rate_limit)])
+async def lab_vision_run(body: VisionRequest):
+    """Streams NDJSON: start, swap (loading/done, only if the vision model wasn't loaded), reading, result."""
+    if not settings.model_swap_enabled:
+        raise HTTPException(503, "Vision Lab is turned off")
+    try:
+        if body.sample:
+            image = lab_vision.sample_image(body.sample)
+        elif body.image:
+            image = lab_vision.decode_upload(body.image)
+        else:
+            raise HTTPException(400, "Send a sample id or an image")
+    except KeyError:
+        raise HTTPException(400, "Unknown sample") from None
+    except ValueError as exc:  # binascii.Error is a ValueError too
+        raise HTTPException(400, "Use a PNG, JPEG or WebP image up to 3 MB" if "large" not in str(exc) else "Image is larger than 3 MB") from None
+    metrics.count("vision_runs")
+
+    async def events():
+        def line(event: dict) -> str:
+            return json.dumps(event, ensure_ascii=False) + "\n"
+
+        yield line({"type": "start", "mode": model_mgr.mode, "model": settings.vision_model, "sample": body.sample})
+        try:
+            if model_mgr.mode != "vision":
+                yield line({"type": "swap", "status": "loading", "unload": settings.chat_model, "load": settings.vision_model})
+                seconds = await model_mgr.ensure("vision", "lab")
+                yield line({"type": "swap", "status": "done", "seconds": seconds, "hold_s": settings.vision_hold_s})
+            else:
+                model_mgr.touch_vision()
+            yield line({"type": "reading"})
+            started = time.monotonic()
+            raw = await _read_invoice(image)
+            invoice = lab_vision.clean(raw)
+            results = lab_vision.checks(invoice)
+            yield line(
+                {
+                    "type": "result",
+                    "invoice": invoice,
+                    "checks": results,
+                    "summary": lab_vision.summary(invoice, results),
+                    "read_s": round(time.monotonic() - started, 1),
+                    "model": settings.vision_model,
+                }
+            )
+        except (TimeoutError, HTTPException):
+            yield line({"type": "error", "error": "busy"})
+        except Exception as exc:  # noqa: BLE001
+            log.error("vision lab failed: %s", exc)
+            yield line({"type": "error", "error": "failed"})
 
     return StreamingResponse(events(), media_type="application/x-ndjson", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
