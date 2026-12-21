@@ -89,6 +89,18 @@ owner only (everyone else gets a 404).
   sentence only rephrases facts that code computed (top, total, share, change, in lakh/crore); any
   number it quotes that isn't in those facts drops the sentence. The same query is shown translated to
   PostgreSQL, Snowflake, BigQuery, SQL Server and MySQL.
+- **`/lab/agent` (Governed agent)**: a support agent with seven tools (tickets, orders, refunds, order
+  status, email, delete customer) over a per-visitor sandbox copy of the sample store (30-minute
+  sessions, nothing real happens). `ai-server/policies/support_agent.yaml` decides every call: allow,
+  approve (the visitor clicks Approve or Reject) or deny, first matching rule wins, unlisted tools are
+  denied. Conditions are parsed rather than eval'd, and the facts they read (amount paid, status, refunds
+  so far) come from the database, not from the model. Every proposal, decision, approval and result goes
+  into a hash-chained audit log; the page's "Try tampering" button edits one entry and re-verifies it on
+  the gateway. Answer sentences that claim an action no tool performed are dropped. Ticket T-1003 hides
+  a prompt injection: in testing the model tried `delete_customer` and the policy blocked it.
+  The six sample prompts skip Llama Guard (the 1B guard flagged "Handle ticket T-1003" as violent);
+  typed messages are guarded with a support-desk context turn, which removes most of those false
+  positives while still catching harmful requests.
 - **`/how-it-works`**: architecture, the enterprise mapping table and live gateway numbers
   (`GET /v1/stats` through `/api/ai/stats`): first-token time once a chat reaches the GPU, queue wait,
   tokens/s, voice reply time, today's counts, VRAM and loaded models.

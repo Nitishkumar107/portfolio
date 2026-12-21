@@ -271,3 +271,116 @@ export async function fetchSqlAnswer(
   if (!res.ok) throw new GatewayError(`sql failed: ${res.status}`, res.status);
   return res.json();
 }
+
+// ---------- Lab: governed agent ----------
+export type AgentDecision = {
+  effect: "allow" | "approve" | "deny";
+  rule: string;
+  reason: string;
+  risk: string;
+};
+
+export type AgentEvent =
+  | { type: "user"; text: string }
+  | {
+      type: "call";
+      call_id: string;
+      tool: string;
+      args: Record<string, unknown>;
+      decision: AgentDecision;
+    }
+  | {
+      type: "result";
+      call_id: string;
+      tool: string;
+      result: Record<string, unknown>;
+    }
+  | { type: "approval"; call_id: string; approved: boolean }
+  | { type: "answer"; text: string };
+
+export type AuditEntry = {
+  seq: number;
+  ts: number;
+  actor: string;
+  event: string;
+  tool?: string;
+  effect?: string;
+  rule?: string;
+  prev_hash: string;
+  hash: string;
+  [key: string]: unknown;
+};
+
+export type AgentView = {
+  safe: true;
+  session_id: string;
+  transcript: AgentEvent[];
+  pending: {
+    call: { id: string; tool: string; args: Record<string, unknown> };
+    decision: AgentDecision;
+  } | null;
+  audit: AuditEntry[];
+  audit_broken_at: number | null;
+  sandbox: {
+    refunds: { order_id: number; amount: number }[];
+    status_changes: { order_id: number; status: string }[];
+    emails: { to: string; subject: string; body: string }[];
+  };
+  turns_left: number;
+};
+
+export type AgentPolicy = {
+  policy: string;
+  tickets: { id: string; subject: string; text: string }[];
+  samples: string[];
+  tools: { name: string; description: string; risk: string }[];
+};
+
+async function agentPost<T>(
+  path: string,
+  body: unknown,
+  clientIp: string,
+): Promise<T> {
+  const res = await fetch(`${GATEWAY_URL}/v1/lab/agent${path}`, {
+    method: "POST",
+    headers: { ...headers(clientIp), "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(150_000),
+    cache: "no-store",
+  });
+  if (!res.ok)
+    throw new GatewayError(`agent${path} failed: ${res.status}`, res.status);
+  return res.json();
+}
+
+export async function fetchAgentPolicy(): Promise<AgentPolicy> {
+  const res = await fetch(`${GATEWAY_URL}/v1/lab/agent/policy`, {
+    headers: headers("server"),
+    signal: AbortSignal.timeout(5_000),
+    next: { revalidate: 3600 },
+  });
+  if (!res.ok)
+    throw new GatewayError(`agent policy failed: ${res.status}`, res.status);
+  return res.json();
+}
+
+export const agentMessage = (
+  sessionId: string | null,
+  message: string,
+  clientIp: string,
+) =>
+  agentPost<AgentView | { safe: false; categories: string[] }>(
+    "",
+    { session_id: sessionId, message },
+    clientIp,
+  );
+
+export const agentDecide = (
+  sessionId: string,
+  approve: boolean,
+  clientIp: string,
+) =>
+  agentPost<AgentView>("/decide", { session_id: sessionId, approve }, clientIp);
+
+export const agentVerify = (entries: AuditEntry[], clientIp: string) =>
+  agentPost<{ broken_at: number | null }>("/verify", { entries }, clientIp);

@@ -1,4 +1,11 @@
-import { ArrowRight, Database, FileSearch, Mic, PenTool } from "lucide-react";
+import {
+  ArrowRight,
+  Database,
+  FileSearch,
+  Mic,
+  PenTool,
+  ShieldCheck,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AskTwinButton } from "@/components/pitch/AskTwinButton";
@@ -17,6 +24,13 @@ const DEMOS = [
     title: "Ask your database",
     tag: "NL2SQL",
     text: "Plain-English questions become validated, read-only SQL on a sample sales database, with a chart and a summary.",
+  },
+  {
+    href: "/lab/agent",
+    icon: ShieldCheck,
+    title: "Governed agent",
+    tag: "Agents · governance",
+    text: "A support agent that refunds and emails under a YAML policy: risky actions wait for your approval, every step is hash-chained.",
   },
   {
     href: "/architect",

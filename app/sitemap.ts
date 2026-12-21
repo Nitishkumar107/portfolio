@@ -38,6 +38,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.8,
       },
       {
+        url: `${SITE_URL}/lab/agent`,
+        lastModified: new Date(),
+        changeFrequency: "monthly",
+        priority: 0.8,
+      },
+      {
         url: `${SITE_URL}/lab/sql`,
         lastModified: new Date(),
         changeFrequency: "monthly",

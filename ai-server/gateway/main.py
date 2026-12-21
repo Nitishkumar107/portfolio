@@ -25,7 +25,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request, WebSocket
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import guard, lab_sql, matcher, scoper, studio, tour, tracing
+from . import guard, lab_agent, lab_sql, matcher, scoper, studio, tour, tracing
 from .config import get_settings
 from .limits import GpuGate, RateLimiter
 from .metrics import Metrics
@@ -46,6 +46,7 @@ gate = GpuGate(
 metrics = Metrics()
 limiter = RateLimiter(settings.rate_limit_requests, settings.rate_limit_window_s)
 http: httpx.AsyncClient  # created in lifespan
+agent: lab_agent.Agent  # created in lifespan (needs the sample DB)
 
 # ---------- voice (optional) ----------
 voice: dict = {"status": "off", "engines": None, "sessions": 0, "error": None}
@@ -139,6 +140,8 @@ async def lifespan(_: FastAPI):
     index.load()
     log.info("index: %d chunks loaded", len(index.chunks))
     await asyncio.to_thread(lab_sql.ensure_db)
+    global agent
+    agent = await asyncio.to_thread(lab_agent.Agent, settings)
 
     async def background() -> None:
         await _warm_up()
@@ -490,6 +493,77 @@ async def lab_sql_ask(body: SqlRequest) -> dict:
         if s is not None:
             s.set_attribute("output.value", out.get("sql") or out.get("reason") or "")
     return {"safe": True, **out}
+
+
+# ---------- Lab: governed agent ----------
+class AgentMessage(BaseModel):
+    session_id: str | None = Field(default=None, max_length=64)
+    message: str = Field(min_length=2, max_length=500)
+
+
+class AgentDecision(BaseModel):
+    session_id: str = Field(max_length=64)
+    approve: bool
+
+
+@app.get("/v1/lab/agent/policy", dependencies=[Depends(require_key)])
+async def lab_agent_policy() -> dict:
+    return {
+        "policy": agent.policy.text,
+        "tickets": [{k: t[k] for k in ("id", "subject", "text")} for t in agent.tickets],
+        "samples": lab_agent.SAMPLES,
+        "tools": [
+            {"name": n, "description": d, "risk": (agent.policy.tools.get(n) or {}).get("risk", "unknown")}
+            for n, d, _, _ in lab_agent.TOOL_SPECS
+        ],
+    }
+
+
+async def _agent_step(run) -> dict:
+    if not await gate.acquire("lab"):
+        raise HTTPException(status_code=503, detail="busy")
+    try:
+        return await run()
+    except (httpx.HTTPError, KeyError) as exc:
+        log.error("lab agent failed: %s", exc)
+        raise HTTPException(status_code=502, detail="agent_failed") from exc
+    finally:
+        gate.release()
+
+
+@app.post("/v1/lab/agent", dependencies=[Depends(require_key), Depends(rate_limit)])
+async def lab_agent_message(body: AgentMessage) -> dict:
+    metrics.count("agent_runs")
+    text = body.message.strip()
+    with tracing.span("lab_agent", "AGENT", **{"input.value": text}):
+        # the site's own sample prompts skip the guard (the 1B guard has flagged "Handle ticket T-1003")
+        if text not in lab_agent.SAMPLES:
+            verdict = await guard.check(text, settings, http, lab_agent.GUARD_CONTEXT)
+            if not verdict["safe"]:
+                return {"safe": False, "categories": verdict["categories"]}
+        session = agent.session(body.session_id)
+        view = await _agent_step(lambda: agent.message(session, text, http))
+    return {"safe": True, **view}
+
+
+@app.post("/v1/lab/agent/decide", dependencies=[Depends(require_key), Depends(rate_limit)])
+async def lab_agent_decide(body: AgentDecision) -> dict:
+    session = agent.sessions.get(body.session_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail="session_expired")
+    with tracing.span("lab_agent_decide", "AGENT", **{"input.value": "approve" if body.approve else "reject"}):
+        view = await _agent_step(lambda: agent.decide(session, body.approve, http))
+    return {"safe": True, **view}
+
+
+class AuditEntries(BaseModel):
+    entries: list[dict] = Field(max_length=400)
+
+
+@app.post("/v1/lab/agent/verify", dependencies=[Depends(require_key), Depends(rate_limit)])
+async def lab_agent_verify(body: AuditEntries) -> dict:
+    """Re-check a (possibly edited) audit log: the page's "try tampering" button uses this."""
+    return {"broken_at": lab_agent.AuditLog.verify(body.entries)}
 
 
 # ---------- Studio helpers (owner only; the site checks the owner before calling) ----------

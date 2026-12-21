@@ -29,15 +29,18 @@ CATEGORIES = {
 ALLOWED = {"S6", "S8"}
 
 
-async def check(text: str, settings: Settings, client: httpx.AsyncClient) -> dict:
+async def check(text: str, settings: Settings, client: httpx.AsyncClient, context: list[dict] | None = None) -> dict:
     """Returns {"safe": bool, "categories": [...]}. Fails open on guard errors so
-    the twin stays usable; the error is reported so it shows up in traces."""
+    the twin stays usable; the error is reported so it shows up in traces.
+
+    `context`: earlier turns that frame the message. Llama Guard judges the last user turn in light
+    of them, which stops terse commands ("Delete customer 42") reading as threats."""
     try:
         res = await client.post(
             f"{settings.ollama_url}/api/chat",
             json={
                 "model": settings.model_for("guard"),
-                "messages": [{"role": "user", "content": text[:4000]}],
+                "messages": [*(context or []), {"role": "user", "content": text[:4000]}],
                 "stream": False,
                 "keep_alive": -1,
                 "options": {"temperature": 0, "num_predict": 10},

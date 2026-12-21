@@ -132,7 +132,7 @@ export function LiveStats() {
           icon={MessageSquare}
           label="Today"
           value={`${t.chat_turns ?? 0} chats`}
-          hint={`${t.voice_calls ?? 0} voice calls · ${t.architect_briefs ?? 0} solution designs · ${t.fit_checks ?? 0} fit checks · ${t.sql_questions ?? 0} Lab queries`}
+          hint={`${t.voice_calls ?? 0} voice calls · ${t.architect_briefs ?? 0} solution designs · ${t.fit_checks ?? 0} fit checks · ${t.sql_questions ?? 0} Lab queries · ${t.agent_runs ?? 0} agent runs`}
         />
         <Tile
           icon={Activity}
