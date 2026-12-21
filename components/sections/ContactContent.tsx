@@ -1,26 +1,24 @@
 "use client";
 
+import {
+  Github,
+  Globe,
+  Linkedin,
+  Mail,
+  MapPin,
+  Phone,
+  Send,
+  Twitter,
+} from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
-import {
-  Mail,
-  Phone,
-  MapPin,
-  Github,
-  Linkedin,
-  Twitter,
-  Globe,
-  Send,
-} from "lucide-react";
 import { useState } from "react";
 
 interface Contact {
   email: string | null;
   phone?: string | null;
   address?: string | null;
-  socialLinks?:
-  | { platform?: string | null; url?: string | null }[]
-  | null;
+  socialLinks?: { platform?: string | null; url?: string | null }[] | null;
 }
 
 interface ContactContentProps {
@@ -32,19 +30,34 @@ export function ContactContent({ contact }: ContactContentProps) {
     name: "",
     email: "",
     message: "",
+    website: "", // honeypot
   });
+  const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    // Simulate form submission
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    setIsSubmitting(false);
-    setIsSubmitted(true);
-    setFormState({ name: "", email: "", message: "" });
-    setTimeout(() => setIsSubmitted(false), 3000);
+    setError(null);
+    try {
+      const res = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...formState, consent: true }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "Could not send your message");
+      setIsSubmitted(true);
+      setFormState({ name: "", email: "", message: "", website: "" });
+      setTimeout(() => setIsSubmitted(false), 5000);
+    } catch (err) {
+      setError(
+        `${err instanceof Error ? err.message : "Could not send your message"}${contact.email ? ` You can also email ${contact.email}.` : ""}`,
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const getSocialIcon = (platform: string) => {
@@ -236,13 +249,41 @@ export function ContactContent({ contact }: ContactContentProps) {
                     suppressHydrationWarning
                   ></textarea>
                 </div>
+                <input
+                  type="text"
+                  name="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="hidden"
+                  value={formState.website}
+                  onChange={(e) =>
+                    setFormState({ ...formState, website: e.target.value })
+                  }
+                />
+                <p className="text-xs text-muted-foreground ml-1">
+                  By sending, you agree that I may reply to you about your
+                  message. Your details are stored privately.{" "}
+                  <Link
+                    href="/architect"
+                    className="text-primary hover:underline"
+                  >
+                    Have a project? Get an instant AI solution design.
+                  </Link>
+                </p>
+                {error && (
+                  <p role="alert" className="text-sm text-destructive ml-1">
+                    {error}
+                  </p>
+                )}
                 <button
                   type="submit"
                   disabled={isSubmitting || isSubmitted}
-                  className={`w-full py-4 rounded-xl font-bold text-lg transition-all duration-300 flex items-center justify-center gap-2 ${isSubmitted
-                    ? "bg-green-500 text-white"
-                    : "bg-gradient-to-r from-primary to-purple-600 text-primary-foreground hover:opacity-90 hover:shadow-lg hover:shadow-primary/20 hover:scale-[1.02]"
-                    }`}
+                  className={`w-full py-4 rounded-xl font-bold text-lg transition-all duration-300 flex items-center justify-center gap-2 ${
+                    isSubmitted
+                      ? "bg-green-500 text-white"
+                      : "bg-gradient-to-r from-primary to-purple-600 text-primary-foreground hover:opacity-90 hover:shadow-lg hover:shadow-primary/20 hover:scale-[1.02]"
+                  }`}
                 >
                   {isSubmitting ? (
                     "Sending..."

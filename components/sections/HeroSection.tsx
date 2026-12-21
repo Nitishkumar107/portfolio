@@ -150,6 +150,13 @@ async function HeroSection() {
                 </Link>
 
                 <VoiceCallButton firstName={profile.firstName} />
+
+                <Link
+                  href="/architect"
+                  className="inline-flex items-center gap-2 px-6 py-4 rounded-full border border-primary/40 font-semibold hover:bg-primary/10 transition-colors"
+                >
+                  Design my AI solution
+                </Link>
               </div>
             </div>
 

@@ -24,7 +24,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request, WebSocket
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import guard, tracing
+from . import guard, scoper, tracing
 from .config import get_settings
 from .limits import GpuGate, RateLimiter
 from .persona import build_system_prompt, group_docs
@@ -331,6 +331,46 @@ async def chat_completions(request: Request):
             gate.release()
 
     return StreamingResponse(relay(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+# ---------- solution architect (scoper) ----------
+class ScopeService(BaseModel):
+    slug: str = Field(max_length=120)
+    title: str = Field(max_length=200)
+    excerpt: str | None = Field(default=None, max_length=600)
+
+
+class ScopeRequest(BaseModel):
+    intake: dict[str, str] = Field(description="need + answers to the qualifying questions")
+    services: list[ScopeService] = Field(min_length=1, max_length=30)
+
+
+@app.post("/v1/scope", dependencies=[Depends(require_key), Depends(rate_limit)])
+async def scope_project(body: ScopeRequest) -> dict:
+    need = (body.intake.get("need") or "").strip()
+    if not 20 <= len(need) <= 2000:
+        raise HTTPException(status_code=422, detail="need must be 20-2000 characters")
+    intake = {k[:40]: str(v)[:300] for k, v in body.intake.items() if k != "need"} | {"need": need}
+    with tracing.span("scope", "CHAIN", **{"input.value": need}) as s:
+        verdict, sources = await asyncio.gather(guard.check(need, settings, http), index.search(need, http, 8))
+        if not verdict["safe"]:
+            return {"safe": False, "categories": verdict["categories"]}
+        work = [d for d in group_docs([x for x in sources if x["doc_type"] == "project"])]
+        if not await gate.acquire():
+            raise HTTPException(status_code=503, detail="busy")
+        try:
+            brief = await scoper.scope(
+                intake, [x.model_dump() for x in body.services], work,
+                index.profile.get("name") or "the engineer", settings, http,
+            )
+        except (httpx.HTTPError, json.JSONDecodeError, KeyError) as exc:
+            log.error("scope failed: %s", exc)
+            raise HTTPException(status_code=502, detail="scope_failed") from exc
+        finally:
+            gate.release()
+        if s is not None:
+            s.set_attribute("output.value", json.dumps(brief)[:4000])
+    return {"safe": True, "brief": brief}
 
 
 # ---------- ingestion ----------

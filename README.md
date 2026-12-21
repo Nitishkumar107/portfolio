@@ -20,6 +20,29 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Sales engine: AI architect, leads and bookings
+
+`/architect` turns a visitor's description into a solution brief (local LLM, via `POST /v1/scope` on the
+AI gateway), then adds a deterministic price from the Sanity service prices (`lib/pricing.ts`), an
+own-GPU vs cloud running-cost comparison and an architecture diagram built from a fixed catalogue
+(`lib/architecture.ts`). Proposals are HMAC-signed, so the PDF (`POST /api/proposal`) and lead capture
+only accept what the server produced.
+
+Leads from the architect and the contact form go to a **private** Sanity dataset, you get an email,
+and Cal.com bookings are attached to the lead with a pre-call brief. `/dashboard` lists leads for the
+owner only (everyone else gets a 404).
+
+| Variable | Purpose |
+| --- | --- |
+| `LEADS_DATASET` | Private Sanity dataset for leads (default `leads`). Create it in sanity.io/manage with visibility **private**. |
+| `SANITY_API_TOKEN` | Editor token; already used for content scripts. Writes leads. |
+| `LEADS_SIGNING_SECRET` | Signs proposals (falls back to `AI_GATEWAY_KEY`). |
+| `RESEND_API_KEY`, `LEAD_ALERT_EMAIL` | Email alerts via Resend. Without a verified domain, Resend only delivers to your account email, which is fine for alerts. |
+| `RESEND_FROM` | Optional sender, e.g. `Leads <leads@yourdomain.com>` once the domain is verified. |
+| `NEXT_PUBLIC_CALCOM_LINK` | Your Cal.com event, e.g. `yourname/30min`. |
+| `CALCOM_WEBHOOK_SECRET` | Cal.com → Settings → Developer → Webhooks: URL `https://<site>/api/cal/webhook`, trigger *Booking created*, same secret. |
+| `OWNER_EMAILS` | Comma-separated verified Clerk emails allowed into `/dashboard`. |
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

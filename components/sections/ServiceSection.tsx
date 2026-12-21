@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { defineQuery } from "next-sanity";
 import { sanityFetch } from "@/sanity/lib/live";
 import { ServiceCards } from "./ServiceCards";
@@ -43,5 +44,17 @@ export async function ServiceSection() {
     return null;
   }
 
-  return <ServiceCards services={services} />;
+  return (
+    <>
+      <ServiceCards services={services} />
+      <div className="mx-auto -mt-8 mb-16 max-w-3xl px-6 text-center">
+        <Link
+          href="/architect"
+          className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground transition hover:opacity-90"
+        >
+          Not sure which service fits? Get an instant architecture and estimate
+        </Link>
+      </div>
+    </>
+  );
 }

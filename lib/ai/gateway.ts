@@ -117,3 +117,39 @@ export function clientIpFrom(request: Request): string {
     "unknown"
   );
 }
+
+export type ScopeBrief = {
+  title: string;
+  summary: string;
+  service: string;
+  complexity: "low" | "medium" | "high";
+  data_volume: "small" | "medium" | "large";
+  deployment: "cloud" | "on-prem" | "hybrid";
+  deployment_reason: string;
+  components: string[];
+  stack: string[];
+  phases: { name: string; weeks: number; deliverables: string[] }[];
+  risks: string[];
+  questions_for_call: string[];
+  relevant_work: { title: string; url: string }[];
+};
+
+/** Turn a visitor's intake into a structured solution brief (one local-LLM call, ~15-25 s). */
+export async function fetchScope(
+  intake: Record<string, string>,
+  services: { slug: string; title: string; excerpt?: string | null }[],
+  clientIp: string,
+): Promise<
+  { safe: true; brief: ScopeBrief } | { safe: false; categories: string[] }
+> {
+  const res = await fetch(`${GATEWAY_URL}/v1/scope`, {
+    method: "POST",
+    headers: { ...headers(clientIp), "Content-Type": "application/json" },
+    body: JSON.stringify({ intake, services }),
+    signal: AbortSignal.timeout(150_000),
+    cache: "no-store",
+  });
+  if (!res.ok)
+    throw new GatewayError(`scope failed: ${res.status}`, res.status);
+  return res.json();
+}
