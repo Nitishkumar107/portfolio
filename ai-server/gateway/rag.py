@@ -77,6 +77,7 @@ class Index:
         self.vectors = np.zeros((0, 0), dtype=np.float32)
         self.bm25 = Bm25([])
         self.updated_at: float | None = None
+        self.profile: dict = {}  # {"name", "headline"} for the persona prompt
         self._lock = asyncio.Lock()
 
     # ---------- persistence ----------
@@ -88,6 +89,7 @@ class Index:
         self.chunks = [Chunk(**{k: v for k, v in c.items() if k != "hash"}) for c in data["chunks"]]
         self.vectors = np.asarray(data["vectors"], dtype=np.float32)
         self.updated_at = data.get("updated_at")
+        self.profile = data.get("profile") or {}
         self._rebuild_bm25()
 
     def _save(self) -> None:
@@ -96,6 +98,7 @@ class Index:
         payload = {
             "updated_at": self.updated_at,
             "embed_model": self.settings.embed_model,
+            "profile": self.profile,
             "chunks": [asdict(c) for c in self.chunks],
             "vectors": self.vectors.round(6).tolist(),
         }
@@ -124,6 +127,11 @@ class Index:
 
             vectors = np.stack([old.get(c.hash, new_vecs.get(c.hash)) for c in chunks]) if chunks else np.zeros((0, 0))
             self.chunks, self.vectors = chunks, vectors.astype(np.float32)
+            p = data.get("profile") or {}
+            self.profile = {
+                "name": " ".join(x for x in (p.get("firstName"), p.get("lastName")) if x),
+                "headline": p.get("headLine") or "",
+            }
             self.updated_at = time.time()
             self._rebuild_bm25()
             self._save()

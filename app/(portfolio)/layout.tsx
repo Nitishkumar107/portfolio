@@ -100,7 +100,8 @@ export default async function RootLayout({
             enableSystem
             disableTransitionOnChange
           >
-            <SidebarProvider>
+            {/* Closed at first: an open sidebar puts a click-catching overlay over the page */}
+            <SidebarProvider defaultOpen={false}>
               <SidebarInset>{children} </SidebarInset>
               <AppSidebar side="right" user={user} chatProfile={chatProfile} />
 

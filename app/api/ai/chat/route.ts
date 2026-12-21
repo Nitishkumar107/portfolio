@@ -19,11 +19,9 @@ import {
   clientIpFrom,
   fetchContext,
   GatewayError,
-  type GatewaySource,
   isGatewayConfigured,
   twinModel,
 } from "@/lib/ai/gateway";
-import { buildSystemPrompt, getTwinProfile } from "@/lib/ai/persona";
 
 export const maxDuration = 60;
 
@@ -48,20 +46,6 @@ function textOf(message: Pick<UIMessage, "parts">): string {
     .map((p) => (p.type === "text" ? p.text : ""))
     .join("")
     .trim();
-}
-
-/** One entry per document, so the [n] numbers in the prompt match the citation chips. */
-function groupByDocument(sources: GatewaySource[]) {
-  const docs = new Map<
-    string,
-    { title: string; url: string | null; text: string }
-  >();
-  for (const s of sources) {
-    const doc = docs.get(s.doc_id);
-    if (doc) doc.text += `\n${s.text.slice(s.text.indexOf("\n") + 1)}`;
-    else docs.set(s.doc_id, { title: s.title, url: s.url, text: s.text });
-  }
-  return [...docs.values()];
 }
 
 function writeText(writer: UIMessageStreamWriter, text: string) {
@@ -132,29 +116,28 @@ export async function POST(request: Request) {
     });
   }
 
-  const [profile, modelMessages] = await Promise.all([
-    getTwinProfile(),
-    convertToModelMessages(messages.slice(-HISTORY_MESSAGES)),
-  ]);
-  const docs = groupByDocument(context.sources);
+  const modelMessages = await convertToModelMessages(
+    messages.slice(-HISTORY_MESSAGES),
+  );
   const origin = new URL(request.url).origin;
 
   const stream = createUIMessageStream({
     execute: ({ writer }) => {
       writer.write({ type: "start" });
-      docs.forEach((doc, i) => {
-        if (!doc.url) return; // twin-only content: usable in answers, no public page to link
+      for (const doc of context.docs) {
+        if (!doc.url) continue; // twin-only content: usable in answers, no public page to link
         writer.write({
           type: "source-url",
-          sourceId: String(i + 1),
+          sourceId: String(doc.n),
           url: new URL(doc.url, origin).toString(),
           title: doc.title,
         });
-      });
+      }
 
       const result = streamText({
         model: twinModel(clientIp),
-        instructions: buildSystemPrompt(profile, docs),
+        // Persona + numbered notes are built by the gateway (shared with voice)
+        instructions: context.system,
         messages: modelMessages,
         temperature: 0.3,
         maxOutputTokens: 600,

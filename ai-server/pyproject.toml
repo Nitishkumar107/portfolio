@@ -14,9 +14,23 @@ dependencies = [
   "opentelemetry-exporter-otlp-proto-http>=1.28",
 ]
 
+[project.optional-dependencies]
+# Local voice (uv sync --extra voice): Whisper on GPU, Kokoro TTS + Silero VAD on CPU (ONNX, no torch)
+voice = [
+  "faster-whisper>=1.1",
+  "kokoro-onnx>=0.4",
+  "onnxruntime>=1.20",
+  "nvidia-cublas-cu12>=12.4; sys_platform == 'win32' or sys_platform == 'linux'",
+  "nvidia-cudnn-cu12>=9.1,<10; sys_platform == 'win32' or sys_platform == 'linux'",
+]
+
 [dependency-groups]
 dev = ["pytest>=8.3", "pytest-asyncio>=0.24"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 pythonpath = ["."]
+
+[tool.uv]
+# CUDA wheels must resolve to versions that ship Windows builds too
+required-environments = ["sys_platform == 'win32' and platform_machine == 'AMD64'"]

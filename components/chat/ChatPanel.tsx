@@ -2,9 +2,17 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import { ArrowUp, Bot, PanelRightClose, RotateCcw, Square } from "lucide-react";
+import {
+  ArrowUp,
+  Bot,
+  PanelRightClose,
+  Phone,
+  RotateCcw,
+  Square,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSidebar } from "../ui/sidebar";
+import { VoiceCallDialog } from "../voice/VoiceCallDialog";
 import { ChatMarkdown } from "./ChatMarkdown";
 
 type Status = "checking" | "online" | "busy" | "offline";
@@ -112,6 +120,7 @@ export default function ChatPanel({
   const { toggleSidebar } = useSidebar();
   const status = useTwinStatus();
   const [input, setInput] = useState("");
+  const [calling, setCalling] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const transport = useMemo(
@@ -163,6 +172,16 @@ export default function ChatPanel({
           </p>
           <StatusPill status={status} />
         </div>
+        <button
+          type="button"
+          onClick={() => setCalling(true)}
+          disabled={offline}
+          className="rounded-md p-1.5 text-muted-foreground hover:bg-sidebar-accent hover:text-foreground disabled:opacity-40"
+          aria-label="Start a voice call"
+          title="Talk instead of typing"
+        >
+          <Phone className="size-4" />
+        </button>
         <button
           type="button"
           onClick={toggleSidebar}
@@ -339,6 +358,11 @@ export default function ChatPanel({
           come from this site&apos;s content and can be wrong.
         </p>
       </form>
+      <VoiceCallDialog
+        open={calling}
+        onOpenChange={setCalling}
+        firstName={firstName}
+      />
     </div>
   );
 }

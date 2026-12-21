@@ -46,6 +46,26 @@ class Settings(BaseSettings):
     rate_limit_window_s: int = 600
     max_tokens: int = 700
 
+    # Voice (needs: uv sync --extra voice; uv run python -m gateway.voice.download)
+    voice_enabled: bool = True
+    whisper_model: str = "large-v3-turbo"
+    whisper_device: str = "cuda"
+    whisper_compute_type: str = "int8_float16"
+    tts_model_path: Path = ROOT / "models" / "kokoro-v1.0.onnx"
+    tts_voices_path: Path = ROOT / "models" / "voices-v1.0.bin"
+    vad_model_path: Path = ROOT / "models" / "silero_vad.onnx"
+    tts_voice_en: str = "af_heart"
+    tts_voice_hi: str = "hf_alpha"
+    tts_speed: float = 1.05
+    voice_max_sessions: int = 2
+    voice_max_session_s: int = 300
+    voice_idle_s: int = 60
+    voice_max_tokens: int = 220
+    voice_top_k: int = 4  # fewer, shorter notes than text chat: faster prefill
+    voice_note_chars: int = 900
+    # Browsers that may open the voice WebSocket (the site, plus local dev)
+    voice_allowed_origins: list[str] = ["http://localhost:3000"]
+
     # Tracing (Arize Phoenix): e.g. http://localhost:6006/v1/traces
     phoenix_collector_endpoint: str = ""
 

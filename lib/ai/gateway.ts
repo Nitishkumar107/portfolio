@@ -26,12 +26,21 @@ export type GatewayContext = {
   safe: boolean;
   categories: string[];
   sources: GatewaySource[];
+  /** One per document, numbered like the [n] citations in the system prompt. */
+  docs: { n: number; title: string; url: string | null }[];
+  /** Persona + rules + numbered notes, built by the gateway. */
+  system: string;
 };
 
 export type GatewayHealth = {
   status: "online" | "degraded" | "offline";
   models?: Record<string, { name: string; loaded: boolean }>;
   queue?: { active: number; waiting: number };
+  voice?: {
+    status: "off" | "loading" | "ready" | "unavailable";
+    sessions: number;
+    max_sessions: number;
+  };
 };
 
 export class GatewayError extends Error {
@@ -77,7 +86,12 @@ export async function fetchHealth(): Promise<GatewayHealth> {
     });
     if (!res.ok) return { status: "offline" };
     const data = (await res.json()) as GatewayHealth;
-    return { status: data.status, models: data.models, queue: data.queue };
+    return {
+      status: data.status,
+      models: data.models,
+      queue: data.queue,
+      voice: data.voice,
+    };
   } catch {
     return { status: "offline" };
   }

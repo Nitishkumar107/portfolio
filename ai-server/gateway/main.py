@@ -20,14 +20,16 @@ import time
 from contextlib import asynccontextmanager
 
 import httpx
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, WebSocket
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from . import guard, tracing
 from .config import get_settings
 from .limits import GpuGate, RateLimiter
+from .persona import build_system_prompt, group_docs
 from .rag import Index
+from .voice.token import TokenVerifier
 
 log = logging.getLogger("gateway")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -37,6 +39,51 @@ index = Index(settings)
 gate = GpuGate(settings.max_concurrent_chats, settings.queue_timeout_s)
 limiter = RateLimiter(settings.rate_limit_requests, settings.rate_limit_window_s)
 http: httpx.AsyncClient  # created in lifespan
+
+# ---------- voice (optional) ----------
+voice: dict = {"status": "off", "engines": None, "sessions": 0, "error": None}
+voice_tokens = TokenVerifier(settings.gateway_key)
+
+
+def _load_voice_engines():
+    """Blocking: load VAD + Whisper + Kokoro. Runs in a thread at startup."""
+    from .voice.session import VoiceEngines
+    from .voice.stt import Stt
+    from .voice.tts import Tts
+    from .voice.vad import SileroVad
+
+    for path in (settings.vad_model_path, settings.tts_model_path, settings.tts_voices_path):
+        if not path.exists():
+            raise FileNotFoundError(f"{path.name} missing: run  uv run python -m gateway.voice.download")
+    return VoiceEngines(
+        vad=SileroVad(str(settings.vad_model_path)),
+        stt=Stt(settings.whisper_model, settings.whisper_device, settings.whisper_compute_type),
+        tts=Tts(
+            str(settings.tts_model_path),
+            str(settings.tts_voices_path),
+            settings.tts_voice_en,
+            settings.tts_voice_hi,
+            settings.tts_speed,
+        ),
+    )
+
+
+def _hotwords() -> str | None:
+    """Proper nouns from the site content, so Whisper spells names, companies and tech right."""
+    terms: list[str] = []
+    if index.profile.get("name"):
+        terms.append(index.profile["name"])
+    for c in index.chunks:
+        if c.doc_type == "experience" and " at " in c.title:
+            terms.append(c.title.rsplit(" at ", 1)[1])
+    skills = next((c.text for c in index.chunks if c.doc_type == "skills"), "")
+    for line in skills.splitlines()[1:]:
+        terms += [t.strip() for t in line.split(":", 1)[-1].split(",")]
+    seen: dict[str, None] = {}
+    for t in terms:
+        if t and any(ch.isupper() or ch.isdigit() for ch in t):  # proper nouns / acronyms only
+            seen.setdefault(t, None)
+    return ", ".join(list(seen)[:40]) or None
 
 
 async def _create_runtime_models() -> None:
@@ -93,6 +140,17 @@ async def lifespan(_: FastAPI):
             log.info("ingest: %s", await index.rebuild(http))
         except Exception as exc:  # noqa: BLE001
             log.error("startup ingest failed, serving the saved index: %s", exc)
+        if settings.voice_enabled:
+            voice["status"] = "loading"
+            try:
+                started = time.perf_counter()
+                voice["engines"] = await asyncio.to_thread(_load_voice_engines)
+                voice["engines"].stt.hotwords = _hotwords()
+                voice["status"] = "ready"
+                log.info("voice ready in %.1fs", time.perf_counter() - started)
+            except Exception as exc:  # noqa: BLE001  (e.g. voice extra not installed)
+                voice["status"], voice["error"] = "unavailable", str(exc)
+                log.warning("voice unavailable: %s", exc)
 
     task = asyncio.create_task(background())
     yield
@@ -152,6 +210,11 @@ async def health() -> dict:
         "vram_gb": round(sum(loaded.values()), 2),
         "index": {"chunks": len(index.chunks), "updated_at": index.updated_at},
         "queue": {"active": gate.active, "waiting": gate.waiting},
+        "voice": {
+            "status": voice["status"],
+            "sessions": voice["sessions"],
+            "max_sessions": settings.voice_max_sessions,
+        },
     }
 
 
@@ -184,7 +247,14 @@ async def context(body: ContextRequest) -> dict:
             pass
         if s is not None:
             s.set_attribute("output.value", json.dumps({"safe": verdict["safe"], "sources": [d["id"] for d in sources]}))
-    return {**verdict, "sources": sources, "ms": ms}
+    docs = group_docs(sources)
+    return {
+        **verdict,
+        "sources": sources,
+        "docs": [{"n": d["n"], "title": d["title"], "url": d["url"]} for d in docs],
+        "system": build_system_prompt(index.profile, docs, "text"),
+        "ms": ms,
+    }
 
 
 # ---------- chat (OpenAI-compatible) ----------
@@ -267,6 +337,42 @@ async def chat_completions(request: Request):
 @app.post("/v1/ingest", dependencies=[Depends(require_key)])
 async def ingest() -> dict:
     try:
-        return await index.rebuild(http)
+        result = await index.rebuild(http)
+        if voice["engines"] is not None:
+            voice["engines"].stt.hotwords = _hotwords()
+        return result
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail=f"ingest failed: {exc}") from exc
+
+
+# ---------- voice (WebSocket) ----------
+@app.websocket("/v1/voice")
+async def voice_ws(ws: WebSocket, token: str = ""):
+    """Live voice call. Auth: a short-lived single-use token signed by Next.js (see voice/token.py)."""
+    from .voice.session import VoiceDeps, VoiceSession
+
+    origin = ws.headers.get("origin", "")
+    allowed = {*settings.voice_allowed_origins, settings.site_url.rstrip("/")}
+    claims = voice_tokens.verify(token)
+    if origin not in allowed or claims is None:
+        await ws.close(code=4401, reason="unauthorized")
+        return
+    await ws.accept()
+    engines = voice["engines"]
+    if engines is None or voice["sessions"] >= settings.voice_max_sessions:
+        code = "busy" if engines is not None else "unavailable"
+        await ws.send_json({"type": "error", "code": code, "message": "Voice is not available right now."})
+        await ws.close(code=1013)
+        return
+    voice["sessions"] += 1
+    log.info("voice call started (%d active)", voice["sessions"])
+    try:
+        deps = VoiceDeps(settings, http, index, gate, limiter, engines)
+        await VoiceSession(ws, deps, claims.get("ip") or "unknown").run()
+    finally:
+        voice["sessions"] -= 1
+        log.info("voice call ended (%d active)", voice["sessions"])
+        try:
+            await ws.close()
+        except RuntimeError:
+            pass  # already closed by the client

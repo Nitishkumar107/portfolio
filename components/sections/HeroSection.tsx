@@ -1,12 +1,10 @@
-import { ArrowRight, Mic } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { defineQuery } from "next-sanity";
 import { urlFor } from "@/sanity/lib/image";
 import { sanityFetch } from "@/sanity/lib/live";
 import { BackgroundRippleEffect } from "../ui/background-ripple-effect";
-import { currentUser } from "@clerk/nextjs/server";
-import { SignInButton } from "@clerk/nextjs";
 
 const HERO_QUERY = defineQuery(`*[_id == "singleton-profile"][0]{
     firstName,
@@ -26,13 +24,12 @@ const HERO_QUERY = defineQuery(`*[_id == "singleton-profile"][0]{
     "experienceRanges": *[_type == "experience"]{ startDate, endDate, current }
 }`);
 
-import { LayoutTextFlip } from "../ui/layout-text-flip";
-import { CallAgent } from "../CallAgent";
 import { experienceYearsLabel } from "@/lib/experience";
+import { LayoutTextFlip } from "../ui/layout-text-flip";
+import { VoiceCallButton } from "../voice/VoiceCallButton";
 
 async function HeroSection() {
   const { data: profile } = await sanityFetch({ query: HERO_QUERY });
-  const user = await currentUser();
 
   if (!profile) {
     return null;
@@ -59,8 +56,8 @@ async function HeroSection() {
               </h1>
 
               {profile.headlineStaticText &&
-                profile.headlineAnimatedWords &&
-                profile.headlineAnimatedWords.length > 0 ? (
+              profile.headlineAnimatedWords &&
+              profile.headlineAnimatedWords.length > 0 ? (
                 <LayoutTextFlip
                   text={profile.headlineStaticText}
                   word={profile.headlineAnimatedWords}
@@ -152,17 +149,7 @@ async function HeroSection() {
                   <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
                 </Link>
 
-                {/* The AI agent stays behind sign-in until the local AI (P2) replaces the paid cloud services */}
-                {user ? (
-                  <CallAgent />
-                ) : (
-                  <SignInButton mode="modal">
-                    <span className="inline-flex items-center gap-2 px-6 py-4 rounded-full border border-primary text-primary font-medium hover:bg-primary/10 transition-colors cursor-pointer">
-                      <Mic className="w-5 h-5" />
-                      Talk to my AI agent
-                    </span>
-                  </SignInButton>
-                )}
+                <VoiceCallButton firstName={profile.firstName} />
               </div>
             </div>
 
@@ -185,12 +172,13 @@ async function HeroSection() {
                   {profile.availability && (
                     <div className="absolute -bottom-2 left-1/2 transform -translate-x-1/2 bg-background border border-primary/20 rounded-full px-4 py-1 shadow-lg">
                       <span
-                        className={`inline-block w-2 h-2 rounded-full mr-2 ${profile.availability === "available"
+                        className={`inline-block w-2 h-2 rounded-full mr-2 ${
+                          profile.availability === "available"
                             ? "bg-green-500"
                             : profile.availability === "open"
                               ? "bg-yellow-500"
                               : "bg-red-500"
-                          }`}
+                        }`}
                       ></span>
                       <span className="text-sm font-medium capitalize">
                         {profile.availability}
