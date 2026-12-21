@@ -105,3 +105,15 @@ ${lead ? `<h2>Pre-call brief</h2>${lead.message ? `<p style="white-space:pre-wra
     booking.email,
   );
 }
+
+export function alertPitchOpen(
+  pitch: { company: string; role?: string; slug: string; opens: number },
+  device: string,
+) {
+  return send(
+    `👀 ${pitch.company} opened your pitch${pitch.role ? ` (${pitch.role})` : ""}`,
+    `<p>Your pitch link for <b>${esc(pitch.company)}</b>${pitch.role ? ` · ${esc(pitch.role)}` : ""} was just opened (${esc(device)}).</p>
+<p>Total opens: ${pitch.opens}. Questions they ask your AI twin appear on the dashboard.</p>
+<p><a href="${SITE_URL}/for/${esc(pitch.slug)}?preview=1">View the page</a> · <a href="${SITE_URL}/dashboard">Dashboard</a></p>`,
+  );
+}

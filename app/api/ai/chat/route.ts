@@ -14,6 +14,7 @@ import {
   type UIMessage,
   type UIMessageStreamWriter,
 } from "ai";
+import { after } from "next/server";
 import { z } from "zod";
 import {
   clientIpFrom,
@@ -22,6 +23,7 @@ import {
   isGatewayConfigured,
   twinModel,
 } from "@/lib/ai/gateway";
+import { cachedMatch, getPitch, recordQuestion } from "@/lib/pitch";
 
 export const maxDuration = 60;
 
@@ -39,6 +41,10 @@ const bodySchema = z.object({
     )
     .min(1)
     .max(40),
+  pitch: z
+    .string()
+    .regex(/^[a-z0-9-]{3,80}$/)
+    .optional(),
 });
 
 function textOf(message: Pick<UIMessage, "parts">): string {
@@ -73,6 +79,22 @@ const json = (status: number, error: string) =>
     { status, headers: { "Cache-Control": "no-store" } },
   );
 
+/** Extra context when the visitor arrived through a personalised pitch link. */
+function pitchContext(
+  pitch: NonNullable<Awaited<ReturnType<typeof getPitch>>>,
+): string {
+  const match = cachedMatch(pitch);
+  const what =
+    pitch.kind === "job"
+      ? `considering me for the role "${pitch.role ?? "an AI role"}"`
+      : "exploring an AI project with me";
+  const reqs = match?.requirements
+    .map((r) => `- ${r.requirement}: ${r.status}`)
+    .join("\n");
+  return `# Visitor context
+The visitor came from a personal link for ${pitch.company}, ${what}. Where it is relevant, connect answers to what ${pitch.company} needs. Stay strictly factual: the notes remain the only source of facts, and be honest about gaps.${reqs ? `\nWhat they need and how I fit (from an earlier check):\n${reqs}` : ""}`;
+}
+
 export async function POST(request: Request) {
   if (!isGatewayConfigured()) return json(503, "offline");
 
@@ -94,6 +116,8 @@ export async function POST(request: Request) {
       : question;
 
   const clientIp = clientIpFrom(request);
+  const pitch = parsed.data.pitch ? await getPitch(parsed.data.pitch) : null;
+  if (pitch) after(() => recordQuestion(pitch.slug, question).catch(() => {}));
 
   let context: Awaited<ReturnType<typeof fetchContext>>;
   try {
@@ -137,7 +161,9 @@ export async function POST(request: Request) {
       const result = streamText({
         model: twinModel(clientIp),
         // Persona + numbered notes are built by the gateway (shared with voice)
-        instructions: context.system,
+        instructions: pitch
+          ? `${context.system}\n\n${pitchContext(pitch)}`
+          : context.system,
         messages: modelMessages,
         temperature: 0.3,
         maxOutputTokens: 600,

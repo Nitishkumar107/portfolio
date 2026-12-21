@@ -43,6 +43,24 @@ owner only (everyone else gets a 404).
 | `CALCOM_WEBHOOK_SECRET` | Cal.com → Settings → Developer → Webhooks: URL `https://<site>/api/cal/webhook`, trigger *Booking created*, same secret. |
 | `OWNER_EMAILS` | Comma-separated verified Clerk emails allowed into `/dashboard`. |
 
+## Recruiter tools, pitch links and the public MCP server
+
+- `/match`: paste a job description and get a requirement-by-requirement fit report (strong, partial or
+  gap) with links to the evidence, plus a signed PDF. The gateway's `/v1/match` lets the model cite only
+  retrieved notes, then checks every named tool or domain against the cited text and downgrades claims
+  it can't find.
+- `/for/<slug>`: personalised pitch pages. Create a **Pitch** in the Studio's *Pitches and leads*
+  workspace (`/studio/private`, stored in the private `LEADS_DATASET`). The page content is generated
+  once by the local LLM and cached on the document; opens are recorded and emailed to you (at most one
+  alert per 30 minutes), and questions visitors ask the twin on that page show up on `/dashboard`.
+  `/for/<slug>/resume.pdf` is the normal resume with the most relevant projects first.
+- `/mcp`: a public, stateless MCP server (Streamable HTTP). Tools: `get_profile`, `get_experience`,
+  `list_projects`, `get_project`, `search_portfolio`, `check_job_fit`, `request_intro` (rate-limited,
+  creates a lead). Connect it with `claude mcp add --transport http ask-nitish https://<site>/mcp`,
+  or in Claude via Settings → Connectors → Add custom connector (needs the deployed HTTPS URL).
+
+`NEXT_PUBLIC_LEADS_DATASET` sets the dataset of the Studio's private workspace (default `leads`).
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

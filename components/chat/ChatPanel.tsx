@@ -124,7 +124,14 @@ export default function ChatPanel({
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const transport = useMemo(
-    () => new DefaultChatTransport({ api: "/api/ai/chat" }),
+    () =>
+      new DefaultChatTransport({
+        api: "/api/ai/chat",
+        // On a pitch page (/for/<slug>) the twin is primed with that company's context
+        body: () => ({
+          pitch: window.location.pathname.match(/^\/for\/([a-z0-9-]+)/)?.[1],
+        }),
+      }),
     [],
   );
   const {

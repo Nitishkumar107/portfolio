@@ -8,7 +8,8 @@ import {
   type Lead,
   listLeads,
 } from "@/lib/leads/store";
-import { updateLeadAction } from "./actions";
+import { cachedMatch, listPitches, type Pitch } from "@/lib/pitch";
+import { regeneratePitchAction, updateLeadAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -37,9 +38,10 @@ export default async function DashboardPage() {
   if (!(await isOwner())) notFound();
 
   let leads: Lead[] = [];
+  let pitches: Pitch[] = [];
   let loadError: string | null = null;
   try {
-    leads = await listLeads();
+    [leads, pitches] = await Promise.all([listLeads(), listPitches()]);
   } catch (error) {
     loadError = error instanceof Error ? error.message : String(error);
   }
@@ -80,7 +82,97 @@ export default async function DashboardPage() {
         ))}
       </div>
 
-      <ul className="mt-8 space-y-4">
+      <section className="mt-10">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 className="text-xl font-bold">Pitch links</h2>
+          <a
+            href="/studio/private"
+            className="text-sm text-primary hover:underline"
+          >
+            New pitch in Studio
+          </a>
+        </div>
+        {pitches.length === 0 && !loadError && (
+          <p className="mt-2 text-sm text-muted-foreground">
+            No pitch links yet. Create one in the Studio (Pitches and leads
+            workspace).
+          </p>
+        )}
+        <ul className="mt-4 space-y-3">
+          {pitches.map((p) => {
+            const match = cachedMatch(p);
+            const last = p.opens?.at(-1);
+            return (
+              <li key={p._id} className="rounded-2xl border p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-semibold">
+                      {p.company}
+                      {p.role ? (
+                        <span className="font-normal text-muted-foreground">
+                          {" "}
+                          · {p.role}
+                        </span>
+                      ) : null}
+                      {p.active === false && (
+                        <span className="ml-2 text-xs text-muted-foreground">
+                          (paused)
+                        </span>
+                      )}
+                    </p>
+                    <a
+                      href={`/for/${p.slug}?preview=1`}
+                      className="text-sm text-primary hover:underline"
+                    >
+                      /for/{p.slug}
+                    </a>
+                  </div>
+                  <div className="flex items-center gap-4 text-sm">
+                    <span>{p.opens?.length ?? 0} opens</span>
+                    {last && (
+                      <span className="text-muted-foreground">
+                        last {new Date(last.at).toLocaleString("en-GB")} ·{" "}
+                        {last.device}
+                      </span>
+                    )}
+                    <span
+                      className={match ? "text-emerald-600" : "text-amber-600"}
+                    >
+                      {match ? `fit ${match.score}%` : "not generated"}
+                    </span>
+                    <form action={regeneratePitchAction}>
+                      <input type="hidden" name="id" value={p._id} />
+                      <button
+                        type="submit"
+                        className="rounded-lg border px-3 py-1 hover:border-primary"
+                      >
+                        {match ? "Regenerate" : "Generate"}
+                      </button>
+                    </form>
+                  </div>
+                </div>
+                {p.questions?.length ? (
+                  <details className="mt-2 text-sm">
+                    <summary className="cursor-pointer text-primary">
+                      {p.questions.length} questions asked to your twin
+                    </summary>
+                    <ul className="mt-2 space-y-1 text-muted-foreground">
+                      {p.questions.map((q) => (
+                        <li key={q._key}>
+                          {new Date(q.at).toLocaleString("en-GB")}: {q.text}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <h2 className="mt-10 text-xl font-bold">Leads</h2>
+      <ul className="mt-4 space-y-4">
         {leads.length === 0 && !loadError && (
           <li className="text-muted-foreground">No leads yet.</li>
         )}

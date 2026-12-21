@@ -24,7 +24,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request, WebSocket
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import guard, scoper, tracing
+from . import guard, matcher, scoper, tracing
 from .config import get_settings
 from .limits import GpuGate, RateLimiter
 from .persona import build_system_prompt, group_docs
@@ -371,6 +371,38 @@ async def scope_project(body: ScopeRequest) -> dict:
         if s is not None:
             s.set_attribute("output.value", json.dumps(brief)[:4000])
     return {"safe": True, "brief": brief}
+
+
+# ---------- fit matcher (JD matcher + pitch pages) ----------
+class MatchRequest(BaseModel):
+    text: str = Field(min_length=40, max_length=8000)
+    kind: str = Field(default="jd", pattern="^(jd|need)$")
+    company: str = Field(default="", max_length=120)
+
+
+@app.post("/v1/match", dependencies=[Depends(require_key), Depends(rate_limit)])
+async def match_fit(body: MatchRequest) -> dict:
+    text = body.text.strip()
+    with tracing.span("match", "CHAIN", **{"input.value": text[:2000]}) as s:
+        # the guard and the retrieval only need the start of a long JD
+        verdict, sources = await asyncio.gather(guard.check(text[:2000], settings, http), index.search(text[:2000], http, 14))
+        if not verdict["safe"]:
+            return {"safe": False, "categories": verdict["categories"]}
+        docs = group_docs(sources)
+        if not await gate.acquire():
+            raise HTTPException(status_code=503, detail="busy")
+        try:
+            result = await matcher.match(
+                text, body.kind, body.company.strip(), index.profile.get("name") or "the engineer", docs, settings, http,
+            )
+        except (httpx.HTTPError, json.JSONDecodeError, KeyError) as exc:
+            log.error("match failed: %s", exc)
+            raise HTTPException(status_code=502, detail="match_failed") from exc
+        finally:
+            gate.release()
+        if s is not None:
+            s.set_attribute("output.value", json.dumps(result)[:4000])
+    return {"safe": True, "match": result}
 
 
 # ---------- ingestion ----------

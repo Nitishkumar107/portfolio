@@ -18,7 +18,7 @@ export const LEAD_STATUSES = [
 ] as const;
 export type LeadStatus = (typeof LEAD_STATUSES)[number];
 
-export type LeadSource = "contact-form" | "ai-architect";
+export type LeadSource = "contact-form" | "ai-architect" | "mcp";
 
 export type Booking = {
   uid?: string;
@@ -45,7 +45,7 @@ export type Lead = {
   ipHash?: string;
 };
 
-function client() {
+export function leadsClient() {
   const token = process.env.SANITY_API_TOKEN;
   if (!token) throw new Error("SANITY_API_TOKEN is not set");
   return createClient({
@@ -70,7 +70,11 @@ export function hashIp(ip: string): string {
 export async function createLead(
   lead: Omit<Lead, "_id" | "_createdAt" | "status"> & { status?: LeadStatus },
 ) {
-  const doc = await client().create({ _type: "lead", status: "new", ...lead });
+  const doc = await leadsClient().create({
+    _type: "lead",
+    status: "new",
+    ...lead,
+  });
   return doc._id;
 }
 
@@ -79,32 +83,32 @@ export async function countRecentLeads(
   sinceMinutes: number,
 ): Promise<number> {
   const since = new Date(Date.now() - sinceMinutes * 60_000).toISOString();
-  return client().fetch(
+  return leadsClient().fetch(
     `count(*[_type == "lead" && ipHash == $ipHash && _createdAt > $since])`,
     { ipHash, since },
   );
 }
 
 export async function getLead(id: string): Promise<Lead | null> {
-  return client().fetch(`*[_type == "lead" && _id == $id][0]`, { id });
+  return leadsClient().fetch(`*[_type == "lead" && _id == $id][0]`, { id });
 }
 
 export async function findLeadByEmail(email: string): Promise<Lead | null> {
-  return client().fetch(
+  return leadsClient().fetch(
     `*[_type == "lead" && lower(email) == lower($email)] | order(_createdAt desc)[0]`,
     { email },
   );
 }
 
 export async function listLeads(limit = 200): Promise<Lead[]> {
-  return client().fetch(
+  return leadsClient().fetch(
     `*[_type == "lead"] | order(_createdAt desc)[0...$limit]`,
     { limit },
   );
 }
 
 export async function addBooking(id: string, booking: Booking) {
-  await client()
+  await leadsClient()
     .patch(id)
     .setIfMissing({ bookings: [] })
     .append("bookings", [
@@ -118,5 +122,5 @@ export async function updateLead(
   id: string,
   patch: { status?: LeadStatus; notes?: string },
 ) {
-  await client().patch(id).set(patch).commit();
+  await leadsClient().patch(id).set(patch).commit();
 }

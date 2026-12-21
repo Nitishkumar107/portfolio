@@ -153,3 +153,42 @@ export async function fetchScope(
     throw new GatewayError(`scope failed: ${res.status}`, res.status);
   return res.json();
 }
+
+export type FitRequirement = {
+  requirement: string;
+  status: "strong" | "partial" | "gap";
+  evidence: { title: string; url: string | null }[];
+  note: string;
+};
+
+export type FitMatch = {
+  role: string;
+  requirements: FitRequirement[];
+  /** 0-100: strong = 1, partial = 0.5, gap = 0, averaged over requirements */
+  score: number;
+  summary: string;
+  headline: string;
+  intro: string;
+  projects: { title: string; url: string }[];
+};
+
+/** Compare a job description (kind "jd") or a client need (kind "need") with the owner's real experience. */
+export async function fetchMatch(
+  text: string,
+  company: string,
+  kind: "jd" | "need",
+  clientIp: string,
+): Promise<
+  { safe: true; match: FitMatch } | { safe: false; categories: string[] }
+> {
+  const res = await fetch(`${GATEWAY_URL}/v1/match`, {
+    method: "POST",
+    headers: { ...headers(clientIp), "Content-Type": "application/json" },
+    body: JSON.stringify({ text, company, kind }),
+    signal: AbortSignal.timeout(170_000),
+    cache: "no-store",
+  });
+  if (!res.ok)
+    throw new GatewayError(`match failed: ${res.status}`, res.status);
+  return res.json();
+}
