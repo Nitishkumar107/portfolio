@@ -1,0 +1,16 @@
+# Store and check out text files with LF on every OS, whatever core.autocrlf says.
+# Without this, Windows Git (autocrlf=true) flags LF files as modified when nothing changed.
+* text=auto eol=lf
+
+# Binary files: never touch line endings or try to diff them
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+*.onnx binary
+*.bin binary
