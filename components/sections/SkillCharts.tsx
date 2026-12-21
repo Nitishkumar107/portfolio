@@ -11,14 +11,7 @@ import {
 } from "recharts";
 import { motion } from "motion/react";
 
-interface Skill {
-  _id: string;
-  name: string | null;
-  category: string | null;
-  percentage?: number | null;
-  yearOfExperience?: number | null;
-  icon?: string | null;
-}
+import type { Skill } from "./SkillSection";
 
 interface SkillChartsProps {
   skills: Skill[];
@@ -57,8 +50,8 @@ export function SkillCharts({ skills }: SkillChartsProps) {
             Skills & Expertise
           </h2>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            A visual representation of my technical proficiency and knowledge
-            across different domains.
+            Depth is computed from real evidence: years used in my roles and
+            the projects that use each skill.
           </p>
         </motion.div>
 
@@ -123,7 +116,7 @@ export function SkillCharts({ skills }: SkillChartsProps) {
                           />
                           <Radar
                             name={category}
-                            dataKey="percentage"
+                            dataKey="score"
                             stroke="var(--primary)"
                             strokeWidth={4}
                             fill="var(--primary)"
@@ -151,19 +144,26 @@ export function SkillCharts({ skills }: SkillChartsProps) {
                                         <div
                                           className="h-full bg-primary transition-all duration-500"
                                           style={{
-                                            width: `${data.percentage}%`,
+                                            width: `${data.score}%`,
                                           }}
                                         />
                                       </div>
                                       <span className="text-sm font-bold">
-                                        {data.percentage}%
+                                        {data.score}
                                       </span>
                                     </div>
-                                    {data.yearOfExperience && (
-                                      <p className="text-sm text-muted-foreground">
-                                        {data.yearOfExperience} Years Experience
-                                      </p>
-                                    )}
+                                    <p className="text-sm text-muted-foreground">
+                                      {data.source === "evidence"
+                                        ? [
+                                            data.years > 0 &&
+                                              `${data.years} yrs in roles`,
+                                            data.projects > 0 &&
+                                              `${data.projects} project${data.projects > 1 ? "s" : ""}`,
+                                          ]
+                                            .filter(Boolean)
+                                            .join(" · ")
+                                        : "Self-rated"}
+                                    </p>
                                   </div>
                                 );
                               }

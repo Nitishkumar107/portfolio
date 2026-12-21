@@ -1,4 +1,5 @@
 import { defineField, defineType } from "sanity";
+import { bulletsQuality } from "../lib/quality";
 
 export default defineType({
   name: "experience",
@@ -32,6 +33,20 @@ export default defineType({
           { title: "Internship", value: "internship" },
         ],
       },
+    }),
+    defineField({
+      name: "roleType",
+      title: "Role type",
+      type: "string",
+      options: {
+        list: [
+          { title: "Employee", value: "employee" },
+          { title: "Founder / Co-founder", value: "founder" },
+          { title: "Consultant / Contractor", value: "consultant" },
+        ],
+        layout: "radio",
+      },
+      initialValue: "employee",
     }),
     defineField({
       name: "location",
@@ -77,7 +92,9 @@ export default defineType({
           type: "string",
         },
       ],
-      description: "Leave blank if current position",
+      description: "What you owned day to day",
+      validation: (Rule) =>
+        Rule.custom((items?: string[]) => bulletsQuality(items)).warning(),
     }),
 
     defineField({
@@ -85,7 +102,11 @@ export default defineType({
       title: "Key Achievements",
       type: "array",
       of: [{ type: "string" }],
-      description: "Quantifiable accomplishments",
+      description: "Quantifiable accomplishments: each one should contain a number",
+      validation: (Rule) =>
+        Rule.custom((items?: string[]) =>
+          bulletsQuality(items, { requireMetric: true }),
+        ).warning(),
     }),
 
     defineField({
@@ -93,6 +114,15 @@ export default defineType({
       title: "Technologies Used",
       type: "array",
       of: [{ type: "reference", to: [{ type: "skill" }] }],
+    }),
+
+    defineField({
+      name: "aiNotes",
+      title: "Private notes for the AI twin",
+      type: "text",
+      rows: 8,
+      description:
+        "Never shown on the site. Context the AI twin uses for deep questions about this role.",
     }),
 
     defineField({

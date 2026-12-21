@@ -22,11 +22,13 @@ const HERO_QUERY = defineQuery(`*[_id == "singleton-profile"][0]{
     availability,
     socialLinks,
     yearOfExperience,
-    profileImage
+    profileImage,
+    "experienceRanges": *[_type == "experience"]{ startDate, endDate, current }
 }`);
 
 import { LayoutTextFlip } from "../ui/layout-text-flip";
 import { CallAgent } from "../CallAgent";
+import { experienceYearsLabel } from "@/lib/experience";
 
 async function HeroSection() {
   const { data: profile } = await sanityFetch({ query: HERO_QUERY });
@@ -35,6 +37,11 @@ async function HeroSection() {
   if (!profile) {
     return null;
   }
+
+  // Computed from job dates (overlaps counted once); the manual profile field is only a fallback
+  const yearsOfExperience =
+    experienceYearsLabel(profile.experienceRanges ?? []) ??
+    profile.yearOfExperience;
 
   return (
     <section
@@ -71,10 +78,10 @@ async function HeroSection() {
               )}
 
               {/* Year of Experience Badge */}
-              {profile.yearOfExperience && (
+              {yearsOfExperience && (
                 <div className="inline-flex items-center gap-2 bg-primary/10 text-primary px-4 py-2 rounded-full text-sm font-medium">
                   <span className="w-2 h-2 bg-primary rounded-full"></span>
-                  {profile.yearOfExperience}+ Years of Experience
+                  {yearsOfExperience}+ Years of Experience
                 </div>
               )}
               {/** short bio */}
@@ -116,6 +123,13 @@ async function HeroSection() {
                       Twitter
                     </Link>
                   )}
+                  <Link
+                    href="/resume.pdf"
+                    target="_blank"
+                    className="px-4 py-2 @md/hero:px-6 @md/hero:py-3 rounded-lg border border-primary/40 text-primary hover:bg-primary/10 transition-colors text-sm @md/hero:text-base font-medium"
+                  >
+                    Resume (PDF)
+                  </Link>
                   {(profile.socialLinks as any).website && (
                     <Link
                       href={(profile.socialLinks as any).website}

@@ -2,7 +2,7 @@ import { sanityFetch } from "@/sanity/lib/live";
 import { defineQuery } from "next-sanity";
 import Chat from "./Chat";
 
-const CHAT_PROFILE_QUERY = defineQuery(`*[_id == "singleton-profile"][0]{
+const CHAT_WRAPPER_PROFILE_QUERY = defineQuery(`*[_id == "singleton-profile"][0]{
     _id,
     _type,
     _createdAt,
@@ -24,7 +24,7 @@ const CHAT_PROFILE_QUERY = defineQuery(`*[_id == "singleton-profile"][0]{
 }`);
 
 async function ChatWrapper() {
-  const { data } = await sanityFetch({ query: CHAT_PROFILE_QUERY });
+  const { data } = await sanityFetch({ query: CHAT_WRAPPER_PROFILE_QUERY });
   return (
     <div className="h-full w-full">
       <Chat profile={data} />

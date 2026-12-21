@@ -113,7 +113,11 @@ export function AppSidebar({
   chatProfile,
   ...props
 }: React.ComponentProps<typeof Sidebar> & {
-  user?: { firstName: string; lastName: string; email?: string };
+  user?: {
+    firstName: string | null;
+    lastName: string | null;
+    email?: string | null;
+  } | null;
   chatProfile?: any;
 }) {
   const [activeMode, setActiveMode] = React.useState<"nav" | "chat">("nav");

@@ -2,7 +2,8 @@ import { defineQuery } from "next-sanity";
 import { sanityFetch } from "@/sanity/lib/live";
 import { ProjectGrid } from "./ProjectGrid";
 
-const PROJECTS_QUERY = defineQuery(`*[_type == "project"] | order(order asc) {
+// "twin-only" and "hidden" projects feed the AI twin but never render on the site
+const PROJECTS_QUERY = defineQuery(`*[_type == "project" && (!defined(visibility) || visibility == "public")] | order(featured desc, order asc, _createdAt desc) {
     _id,
     title,
     slug,

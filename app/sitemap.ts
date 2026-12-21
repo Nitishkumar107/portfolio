@@ -4,10 +4,12 @@ import { client } from "@/sanity/lib/client";
 
 export const revalidate = 3600;
 
-const BLOG_SLUGS_QUERY = `*[_type == "blog" && defined(slug.current)]{
-  "slug": slug.current,
-  "updatedAt": _updatedAt
+const SLUGS_QUERY = `{
+  "posts": *[_type == "blog" && defined(slug.current)]{ "slug": slug.current, "updatedAt": _updatedAt },
+  "projects": *[_type == "project" && defined(slug.current) && (!defined(visibility) || visibility == "public")]{ "slug": slug.current, "updatedAt": _updatedAt }
 }`;
+
+type Entry = { slug: string; updatedAt: string };
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const home: MetadataRoute.Sitemap[number] = {
@@ -18,11 +20,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   };
 
   try {
-    const posts = await client
+    const { posts, projects } = await client
       .withConfig({ stega: false })
-      .fetch<{ slug: string; updatedAt: string }[]>(BLOG_SLUGS_QUERY);
+      .fetch<{ posts: Entry[]; projects: Entry[] }>(SLUGS_QUERY);
     return [
       home,
+      ...projects.map((p) => ({
+        url: `${SITE_URL}/projects/${p.slug}`,
+        lastModified: new Date(p.updatedAt),
+        changeFrequency: "monthly" as const,
+        priority: 0.8,
+      })),
       ...posts.map((post) => ({
         url: `${SITE_URL}/blog/${post.slug}`,
         lastModified: new Date(post.updatedAt),
@@ -31,7 +39,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       })),
     ];
   } catch (error) {
-    console.error("sitemap: failed to load blog posts:", error);
+    console.error("sitemap: failed to load slugs:", error);
     return [home];
   }
 }
