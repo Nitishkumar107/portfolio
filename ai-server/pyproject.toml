@@ -1,0 +1,22 @@
+[project]
+name = "portfolio-ai-gateway"
+version = "0.1.0"
+description = "Local AI gateway for the portfolio twin: guard, hybrid RAG, OpenAI-compatible chat over Ollama"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.32",
+  "httpx>=0.28",
+  "numpy>=2.0",
+  "pydantic-settings>=2.6",
+  "pyyaml>=6.0",
+  "opentelemetry-sdk>=1.28",
+  "opentelemetry-exporter-otlp-proto-http>=1.28",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.3", "pytest-asyncio>=0.24"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+pythonpath = ["."]

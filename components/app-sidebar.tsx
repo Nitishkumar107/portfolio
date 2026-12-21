@@ -1,6 +1,31 @@
 "use client";
 
+import {
+  Award,
+  BookOpen,
+  Bot,
+  Briefcase,
+  ChevronRight,
+  Code,
+  FileText,
+  Github,
+  Globe,
+  LayoutDashboard,
+  MessageSquare,
+  Mic,
+  PenTool,
+  Send,
+  Settings,
+  Share2,
+  User,
+  Users,
+} from "lucide-react";
 import * as React from "react";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import {
   Sidebar,
   SidebarContent,
@@ -13,44 +38,13 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarMenuSub,
-  SidebarMenuSubItem,
   SidebarMenuSubButton,
+  SidebarMenuSubItem,
   SidebarRail,
-  SidebarSeparator,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
-import {
-  Home,
-  User,
-  Briefcase,
-  FileText,
-  MessageSquare,
-  Settings,
-  Palette,
-  Github,
-  Linkedin,
-  Twitter,
-  Bot,
-  LayoutDashboard,
-  ChevronRight,
-  Award,
-  BookOpen,
-  Mic,
-  Users,
-  Code,
-  Send,
-  Globe,
-  PenTool,
-  Share2,
-} from "lucide-react";
-import Link from "next/link";
-import { Suspense } from "react";
-import Chat from "./chat/Chat";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+import ChatPanel from "./chat/ChatPanel";
+import { OPEN_AI_TWIN_EVENT } from "./SidebarToggle";
 
 // Navigation Data Structure
 const data = {
@@ -118,9 +112,14 @@ export function AppSidebar({
     lastName: string | null;
     email?: string | null;
   } | null;
-  chatProfile?: any;
+  chatProfile?: { firstName?: string | null } | null;
 }) {
   const [activeMode, setActiveMode] = React.useState<"nav" | "chat">("nav");
+  React.useEffect(() => {
+    const openChat = () => setActiveMode("chat");
+    window.addEventListener(OPEN_AI_TWIN_EVENT, openChat);
+    return () => window.removeEventListener(OPEN_AI_TWIN_EVENT, openChat);
+  }, []);
   const displayName = user?.firstName || "Portfolio";
 
   return (
@@ -159,6 +158,7 @@ export function AppSidebar({
         <div className="px-2 py-1">
           <div className="flex p-1 bg-sidebar-accent/50 rounded-lg border border-sidebar-border/50">
             <button
+              type="button"
               onClick={() => setActiveMode("nav")}
               className={`flex-1 flex items-center justify-center gap-2 py-1.5 text-xs font-medium rounded-md transition-all ${
                 activeMode === "nav"
@@ -170,6 +170,7 @@ export function AppSidebar({
               <span>Menu</span>
             </button>
             <button
+              type="button"
               onClick={() => setActiveMode("chat")}
               className={`flex-1 flex items-center justify-center gap-2 py-1.5 text-xs font-medium rounded-md transition-all ${
                 activeMode === "chat"
@@ -248,15 +249,7 @@ export function AppSidebar({
           </>
         ) : (
           <div className="flex-1 flex flex-col min-h-0">
-            <Suspense
-              fallback={
-                <div className="p-4 text-sm text-muted-foreground">
-                  Loading Chat...
-                </div>
-              }
-            >
-              <Chat profile={chatProfile} />
-            </Suspense>
+            <ChatPanel firstName={chatProfile?.firstName} />
           </div>
         )}
       </SidebarContent>

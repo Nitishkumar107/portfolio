@@ -1,0 +1,272 @@
+"""Portfolio AI gateway.
+
+Endpoints
+  GET  /health                 public: models, index and queue status (for the status pill)
+  POST /v1/context             guard + hybrid retrieval in parallel for one user message
+  POST /v1/chat/completions    OpenAI-compatible streaming chat over Ollama (thinking off)
+  POST /v1/ingest              rebuild the search index from Sanity
+
+Everything except /health needs  Authorization: Bearer <GATEWAY_KEY>.
+Callers pass the end user's IP in X-Client-IP for rate limiting.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import hmac
+import json
+import logging
+import time
+from contextlib import asynccontextmanager
+
+import httpx
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.responses import JSONResponse, StreamingResponse
+from pydantic import BaseModel, Field
+
+from . import guard, tracing
+from .config import get_settings
+from .limits import GpuGate, RateLimiter
+from .rag import Index
+
+log = logging.getLogger("gateway")
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+
+settings = get_settings()
+index = Index(settings)
+gate = GpuGate(settings.max_concurrent_chats, settings.queue_timeout_s)
+limiter = RateLimiter(settings.rate_limit_requests, settings.rate_limit_window_s)
+http: httpx.AsyncClient  # created in lifespan
+
+
+async def _create_runtime_models() -> None:
+    """Derive fixed-context models (portfolio-chat, portfolio-guard) from the configured base models.
+
+    Cheap: Ollama reuses the base weights, only a small manifest is written. On failure we fall
+    back to the base model, which still works but with Ollama's default context size.
+    """
+    for role, num_ctx in (("chat", settings.chat_num_ctx), ("guard", settings.guard_num_ctx)):
+        base, alias = getattr(settings, f"{role}_model"), f"portfolio-{role}"
+        try:
+            res = await http.post(
+                f"{settings.ollama_url}/api/create",
+                json={"model": alias, "from": base, "parameters": {"num_ctx": num_ctx}, "stream": False},
+                timeout=120,
+            )
+            res.raise_for_status()
+            settings.runtime_models[role] = alias
+            log.info("runtime model %s = %s (num_ctx=%d)", alias, base, num_ctx)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("could not create %s from %s, using base model: %s", alias, base, exc)
+
+
+async def _warm_up() -> None:
+    """Load the hot-set models into VRAM and keep them there (keep_alive=-1)."""
+    await _create_runtime_models()
+    for model, path, body in (
+        (settings.model_for("embed"), "/api/embed", {"input": "warm up"}),
+        (settings.model_for("guard"), "/api/chat", {"messages": [{"role": "user", "content": "hi"}], "stream": False}),
+        (settings.model_for("chat"), "/api/chat", {"messages": [{"role": "user", "content": "hi"}], "stream": False, "think": False, "options": {"num_predict": 1}}),
+    ):
+        try:
+            await http.post(f"{settings.ollama_url}{path}", json={"model": model, "keep_alive": -1, **body}, timeout=300)
+            log.info("warm: %s loaded", model)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("warm: %s failed: %s", model, exc)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    global http
+    if not settings.gateway_key:
+        log.warning("GATEWAY_KEY is not set: all protected endpoints will refuse requests")
+    tracing.setup(settings.phoenix_collector_endpoint)
+    http = httpx.AsyncClient(timeout=httpx.Timeout(300, connect=5))
+    index.load()
+    log.info("index: %d chunks loaded", len(index.chunks))
+
+    async def background() -> None:
+        await _warm_up()
+        # Always refresh on start: content may have changed while this machine was off.
+        # Cheap, because only chunks whose text hash changed are re-embedded.
+        try:
+            log.info("ingest: %s", await index.rebuild(http))
+        except Exception as exc:  # noqa: BLE001
+            log.error("startup ingest failed, serving the saved index: %s", exc)
+
+    task = asyncio.create_task(background())
+    yield
+    task.cancel()
+    await http.aclose()
+
+
+app = FastAPI(title="Portfolio AI Gateway", lifespan=lifespan)
+
+
+# ---------- auth / limits ----------
+def require_key(authorization: str = Header(default="")) -> None:
+    scheme, _, token = authorization.partition(" ")
+    if (
+        not settings.gateway_key
+        or scheme != "Bearer"
+        or not hmac.compare_digest(token.strip().encode(), settings.gateway_key.encode())
+    ):
+        raise HTTPException(status_code=401, detail="unauthorized")
+
+
+def client_id(request: Request) -> str:
+    return request.headers.get("x-client-ip") or (request.client.host if request.client else "unknown")
+
+
+def rate_limit(request: Request) -> None:
+    ok, retry = limiter.allow(client_id(request))
+    if not ok:
+        raise HTTPException(status_code=429, detail="rate_limited", headers={"Retry-After": str(retry)})
+
+
+# ---------- health ----------
+@app.get("/health")
+async def health() -> dict:
+    loaded: dict[str, float] = {}
+    ollama_ok = True
+    try:
+        res = await http.get(f"{settings.ollama_url}/api/ps", timeout=3)
+        for m in res.json().get("models", []):
+            loaded[m["name"]] = round(m.get("size_vram", 0) / 1e9, 2)
+    except Exception:  # noqa: BLE001
+        ollama_ok = False
+
+    def is_loaded(name: str) -> bool:
+        return any(k == name or k.startswith(f"{name}:") or k.split(":")[0] == name for k in loaded)
+
+    models = {
+        "chat": {"name": settings.chat_model, "loaded": is_loaded(settings.model_for("chat"))},
+        "guard": {"name": settings.guard_model, "loaded": is_loaded(settings.model_for("guard"))},
+        "embed": {"name": settings.embed_model, "loaded": is_loaded(settings.model_for("embed"))},
+    }
+    ready = ollama_ok and bool(index.chunks)
+    return {
+        "status": "online" if ready else "degraded",
+        "ollama": ollama_ok,
+        "models": models,
+        "vram_gb": round(sum(loaded.values()), 2),
+        "index": {"chunks": len(index.chunks), "updated_at": index.updated_at},
+        "queue": {"active": gate.active, "waiting": gate.waiting},
+    }
+
+
+# ---------- context: guard + retrieval ----------
+class ContextRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=4000)
+    k: int | None = Field(default=None, ge=1, le=12)
+
+
+@app.post("/v1/context", dependencies=[Depends(require_key), Depends(rate_limit)])
+async def context(body: ContextRequest) -> dict:
+    with tracing.span("context", "CHAIN", **{"input.value": body.query}) as s:
+        started = time.perf_counter()
+        verdict, sources = await asyncio.gather(
+            guard.check(body.query, settings, http),
+            index.search(body.query, http, body.k),
+        )
+        ms = round((time.perf_counter() - started) * 1000)
+        with tracing.span("guard", "GUARDRAIL", **{"output.value": verdict}):
+            pass
+        with tracing.span(
+            "retrieve",
+            "RETRIEVER",
+            **{
+                f"retrieval.documents.{i}.document.{f}": v
+                for i, d in enumerate(sources)
+                for f, v in (("id", d["id"]), ("content", d["text"]), ("score", d["score"]))
+            },
+        ):
+            pass
+        if s is not None:
+            s.set_attribute("output.value", json.dumps({"safe": verdict["safe"], "sources": [d["id"] for d in sources]}))
+    return {**verdict, "sources": sources, "ms": ms}
+
+
+# ---------- chat (OpenAI-compatible) ----------
+@app.post("/v1/chat/completions", dependencies=[Depends(require_key), Depends(rate_limit)])
+async def chat_completions(request: Request):
+    body = await request.json()
+    # Pin the model and the knobs that matter; callers can't pick arbitrary models
+    body["model"] = settings.model_for("chat")
+    body["reasoning_effort"] = "none"  # Qwen3: no hidden thinking, fast first token
+    body["max_tokens"] = min(int(body.get("max_tokens") or body.get("max_completion_tokens") or settings.max_tokens), settings.max_tokens)
+    body.pop("max_completion_tokens", None)
+    stream = bool(body.get("stream"))
+    if stream:
+        body["stream_options"] = {"include_usage": True}
+
+    if not await gate.acquire():
+        return JSONResponse({"error": {"message": "busy", "type": "queue_timeout"}}, status_code=503, headers={"Retry-After": "10"})
+
+    url = f"{settings.ollama_url}/v1/chat/completions"
+    span_cm = tracing.span(
+        "llm",
+        "LLM",
+        **{"llm.model_name": settings.chat_model, "input.value": body.get("messages", [])[-1:]},
+    )
+    span = span_cm.__enter__()
+
+    if not stream:
+        try:
+            res = await http.post(url, json=body)
+            data = res.json()
+            if span is not None and res.is_success:
+                span.set_attribute("output.value", data["choices"][0]["message"].get("content") or "")
+            return JSONResponse(data, status_code=res.status_code)
+        finally:
+            span_cm.__exit__(None, None, None)
+            gate.release()
+
+    async def relay():
+        started = time.perf_counter()
+        first_token_ms = None
+        text_parts: list[str] = []
+        usage: dict = {}
+        try:
+            async with http.stream("POST", url, json=body) as res:
+                if res.status_code >= 400:
+                    err = (await res.aread()).decode(errors="replace")
+                    log.error("ollama error %s: %s", res.status_code, err[:500])
+                    yield f"data: {json.dumps({'error': {'message': 'model_error'}})}\n\n".encode()
+                    return
+                async for line in res.aiter_lines():
+                    if not line:
+                        continue
+                    if line.startswith("data: ") and line != "data: [DONE]" and span is not None:
+                        try:
+                            chunk = json.loads(line[6:])
+                            usage = chunk.get("usage") or usage  # final chunk (include_usage)
+                            for choice in chunk.get("choices") or []:
+                                delta = (choice.get("delta") or {}).get("content")
+                                if delta:
+                                    first_token_ms = first_token_ms or round((time.perf_counter() - started) * 1000)
+                                    text_parts.append(delta)
+                        except (AttributeError, json.JSONDecodeError):
+                            pass
+                    yield f"{line}\n\n".encode()
+        finally:
+            if span is not None:
+                span.set_attribute("output.value", "".join(text_parts))
+                if first_token_ms is not None:
+                    span.set_attribute("llm.first_token_ms", first_token_ms)
+                for key, attr in (("prompt_tokens", "prompt"), ("completion_tokens", "completion"), ("total_tokens", "total")):
+                    if isinstance(usage.get(key), int):
+                        span.set_attribute(f"llm.token_count.{attr}", usage[key])
+            span_cm.__exit__(None, None, None)
+            gate.release()
+
+    return StreamingResponse(relay(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+# ---------- ingestion ----------
+@app.post("/v1/ingest", dependencies=[Depends(require_key)])
+async def ingest() -> dict:
+    try:
+        return await index.rebuild(http)
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"ingest failed: {exc}") from exc

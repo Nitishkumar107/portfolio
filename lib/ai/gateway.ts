@@ -1,0 +1,105 @@
+/**
+ * Server-side client for the local AI gateway (ai-server/).
+ *
+ * The browser never talks to the gateway: Next.js route handlers call it with a
+ * shared secret (AI_GATEWAY_KEY) and forward the visitor's IP for rate limiting.
+ * Only import this from route handlers / server code.
+ */
+import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
+
+const GATEWAY_URL = (process.env.AI_GATEWAY_URL ?? "").replace(/\/+$/, "");
+const GATEWAY_KEY = process.env.AI_GATEWAY_KEY ?? "";
+
+export const isGatewayConfigured = () => Boolean(GATEWAY_URL && GATEWAY_KEY);
+
+export type GatewaySource = {
+  id: string;
+  doc_id: string;
+  doc_type: string;
+  title: string;
+  url: string | null;
+  text: string;
+  score: number;
+};
+
+export type GatewayContext = {
+  safe: boolean;
+  categories: string[];
+  sources: GatewaySource[];
+};
+
+export type GatewayHealth = {
+  status: "online" | "degraded" | "offline";
+  models?: Record<string, { name: string; loaded: boolean }>;
+  queue?: { active: number; waiting: number };
+};
+
+export class GatewayError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+function headers(clientIp: string): Record<string, string> {
+  return {
+    Authorization: `Bearer ${GATEWAY_KEY}`,
+    "X-Client-IP": clientIp,
+  };
+}
+
+/** Safety check + hybrid retrieval in one round trip (the gateway runs them in parallel). */
+export async function fetchContext(
+  query: string,
+  clientIp: string,
+  signal?: AbortSignal,
+): Promise<GatewayContext> {
+  const res = await fetch(`${GATEWAY_URL}/v1/context`, {
+    method: "POST",
+    headers: { ...headers(clientIp), "Content-Type": "application/json" },
+    body: JSON.stringify({ query, k: 6 }),
+    signal: signal ?? AbortSignal.timeout(15_000),
+    cache: "no-store",
+  });
+  if (!res.ok)
+    throw new GatewayError(`context failed: ${res.status}`, res.status);
+  return (await res.json()) as GatewayContext;
+}
+
+export async function fetchHealth(): Promise<GatewayHealth> {
+  if (!isGatewayConfigured()) return { status: "offline" };
+  try {
+    const res = await fetch(`${GATEWAY_URL}/health`, {
+      signal: AbortSignal.timeout(2_500),
+      cache: "no-store",
+    });
+    if (!res.ok) return { status: "offline" };
+    const data = (await res.json()) as GatewayHealth;
+    return { status: data.status, models: data.models, queue: data.queue };
+  } catch {
+    return { status: "offline" };
+  }
+}
+
+/** OpenAI-compatible model served by the gateway (it pins the real model and caps tokens). */
+export function twinModel(clientIp: string) {
+  const provider = createOpenAICompatible({
+    name: "local-gateway",
+    baseURL: `${GATEWAY_URL}/v1`,
+    headers: headers(clientIp),
+    includeUsage: true,
+  });
+  return provider.chatModel("twin");
+}
+
+/** Best-effort visitor IP behind Vercel / proxies; only used as a rate-limit key. */
+export function clientIpFrom(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  return (
+    forwarded?.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip") ||
+    "unknown"
+  );
+}

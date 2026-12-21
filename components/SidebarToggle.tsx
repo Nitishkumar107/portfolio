@@ -1,12 +1,13 @@
 "use client";
 
-import { SignInButton, useUser } from "@clerk/nextjs";
 import { MessageSquare, Sparkles } from "lucide-react";
 import { useSidebar } from "./ui/sidebar";
 
+/** Fired by the floating button so the sidebar opens straight into chat mode. */
+export const OPEN_AI_TWIN_EVENT = "open-ai-twin";
+
 function SidebarToggle() {
   const { toggleSidebar, open, isMobile, openMobile } = useSidebar();
-  const { isSignedIn: isSignIn } = useUser();
 
   const isSidebarOpen = isMobile ? openMobile : open;
 
@@ -53,7 +54,7 @@ function SidebarToggle() {
             shadow-[0_8px_32px_0_rgba(0,0,0,0.2)]
             "
       >
-        Chat/Call with My AI Twin
+        Chat with my AI twin
         {/** Tooltip arrow */}
         <div
           className="absolute -bottom-1 right-6 w-2 h-2 rotate-45 bg-white/90 dark:bg-black/90
@@ -61,26 +62,17 @@ function SidebarToggle() {
              "
         />
       </div>
-      {isSignIn ? (
-        <button
-          type="button"
-          onClick={toggleSidebar}
-          className={buttonStyle}
-          aria-label="Chat with My AI Twin"
-        >
-          <MessageSquare className="h-7 w-7 text-white transition-transform group-hover:scale-110" />
-        </button>
-      ) : (
-        <SignInButton mode="modal">
-          <button
-            type="button"
-            className={buttonStyle}
-            aria-label="Sign In to chat with My AI Twin"
-          >
-            <MessageSquare className="h-7 w-7 text-white transition-transform group-hover:scale-110" />
-          </button>
-        </SignInButton>
-      )}
+      <button
+        type="button"
+        onClick={() => {
+          window.dispatchEvent(new Event(OPEN_AI_TWIN_EVENT));
+          toggleSidebar();
+        }}
+        className={buttonStyle}
+        aria-label="Chat with my AI twin"
+      >
+        <MessageSquare className="h-7 w-7 text-white transition-transform group-hover:scale-110" />
+      </button>
     </div>
   );
 }

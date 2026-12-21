@@ -1630,494 +1630,6 @@ export type HOME_PAGE_QUERYResult = {
   }> | null;
 } | null;
 
-// Source: ./components/chat/ChatWrapper.tsx
-// Variable: CHAT_WRAPPER_PROFILE_QUERY
-// Query: *[_id == "singleton-profile"][0]{    _id,    _type,    _createdAt,    _updatedAt,    _rev,    firstName,    lastName,    email,    headLine,    shortBio,    phone,    Location,    availability,    socialLinks,    yearOfExperience,    skills,    profileImage,    }
-export type CHAT_WRAPPER_PROFILE_QUERYResult = {
-  _id: string;
-  _type: "achievement";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  firstName: null;
-  lastName: null;
-  email: null;
-  headLine: null;
-  shortBio: null;
-  phone: null;
-  Location: null;
-  availability: null;
-  socialLinks: null;
-  yearOfExperience: null;
-  skills: null;
-  profileImage: null;
-} | {
-  _id: string;
-  _type: "article";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  firstName: null;
-  lastName: null;
-  email: null;
-  headLine: null;
-  shortBio: null;
-  phone: null;
-  Location: null;
-  availability: null;
-  socialLinks: null;
-  yearOfExperience: null;
-  skills: null;
-  profileImage: null;
-} | {
-  _id: string;
-  _type: "author";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  firstName: null;
-  lastName: null;
-  email: null;
-  headLine: null;
-  shortBio: null;
-  phone: null;
-  Location: null;
-  availability: null;
-  socialLinks: null;
-  yearOfExperience: null;
-  skills: null;
-  profileImage: null;
-} | {
-  _id: string;
-  _type: "blog";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  firstName: null;
-  lastName: null;
-  email: null;
-  headLine: null;
-  shortBio: null;
-  phone: null;
-  Location: null;
-  availability: null;
-  socialLinks: null;
-  yearOfExperience: null;
-  skills: null;
-  profileImage: null;
-} | {
-  _id: string;
-  _type: "category";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  firstName: null;
-  lastName: null;
-  email: null;
-  headLine: null;
-  shortBio: null;
-  phone: null;
-  Location: null;
-  availability: null;
-  socialLinks: null;
-  yearOfExperience: null;
-  skills: null;
-  profileImage: null;
-} | {
-  _id: string;
-  _type: "certification";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  firstName: null;
-  lastName: null;
-  email: null;
-  headLine: null;
-  shortBio: null;
-  phone: null;
-  Location: null;
-  availability: null;
-  socialLinks: null;
-  yearOfExperience: null;
-  skills: null;
-  profileImage: null;
-} | {
-  _id: string;
-  _type: "contact";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  firstName: null;
-  lastName: null;
-  email: string | null;
-  headLine: null;
-  shortBio: null;
-  phone: string | null;
-  Location: null;
-  availability: null;
-  socialLinks: Array<{
-    platform?: "devto" | "github" | "linkedin" | "medium" | "stackoverflow" | "twitter" | "website" | "youtube";
-    url?: string;
-    _key: string;
-  }> | null;
-  yearOfExperience: null;
-  skills: null;
-  profileImage: null;
-} | {
-  _id: string;
-  _type: "contribution";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  firstName: null;
-  lastName: null;
-  email: null;
-  headLine: null;
-  shortBio: null;
-  phone: null;
-  Location: null;
-  availability: null;
-  socialLinks: null;
-  yearOfExperience: null;
-  skills: null;
-  profileImage: null;
-} | {
-  _id: string;
-  _type: "education";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  firstName: null;
-  lastName: null;
-  email: null;
-  headLine: null;
-  shortBio: null;
-  phone: null;
-  Location: null;
-  availability: null;
-  socialLinks: null;
-  yearOfExperience: null;
-  skills: null;
-  profileImage: null;
-} | {
-  _id: string;
-  _type: "experience";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  firstName: null;
-  lastName: null;
-  email: null;
-  headLine: null;
-  shortBio: null;
-  phone: null;
-  Location: null;
-  availability: null;
-  socialLinks: null;
-  yearOfExperience: null;
-  skills: null;
-  profileImage: null;
-} | {
-  _id: string;
-  _type: "homePage";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  firstName: null;
-  lastName: null;
-  email: null;
-  headLine: null;
-  shortBio: null;
-  phone: null;
-  Location: null;
-  availability: null;
-  socialLinks: null;
-  yearOfExperience: null;
-  skills: null;
-  profileImage: null;
-} | {
-  _id: string;
-  _type: "mentorship";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  firstName: null;
-  lastName: null;
-  email: null;
-  headLine: null;
-  shortBio: null;
-  phone: null;
-  Location: null;
-  availability: null;
-  socialLinks: null;
-  yearOfExperience: null;
-  skills: null;
-  profileImage: null;
-} | {
-  _id: string;
-  _type: "navigation";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  firstName: null;
-  lastName: null;
-  email: null;
-  headLine: null;
-  shortBio: null;
-  phone: null;
-  Location: null;
-  availability: null;
-  socialLinks: null;
-  yearOfExperience: null;
-  skills: null;
-  profileImage: null;
-} | {
-  _id: string;
-  _type: "openSource";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  firstName: null;
-  lastName: null;
-  email: null;
-  headLine: null;
-  shortBio: null;
-  phone: null;
-  Location: null;
-  availability: null;
-  socialLinks: null;
-  yearOfExperience: null;
-  skills: null;
-  profileImage: null;
-} | {
-  _id: string;
-  _type: "page";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  firstName: null;
-  lastName: null;
-  email: null;
-  headLine: null;
-  shortBio: null;
-  phone: null;
-  Location: null;
-  availability: null;
-  socialLinks: null;
-  yearOfExperience: null;
-  skills: null;
-  profileImage: null;
-} | {
-  _id: string;
-  _type: "profile";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  firstName: string | null;
-  lastName: string | null;
-  email: string | null;
-  headLine: string | null;
-  shortBio: string | null;
-  phone: string | null;
-  Location: string | null;
-  availability: "available" | "open" | "unavailable" | null;
-  socialLinks: {
-    github?: string;
-    linkedin?: string;
-    twitter?: string;
-    website?: string;
-    medium?: string;
-    devto?: string;
-    youtube?: string;
-    stackoverflow?: string;
-  } | null;
-  yearOfExperience: number | null;
-  skills: null;
-  profileImage: {
-    asset?: {
-      _ref: string;
-      _type: "reference";
-      _weak?: boolean;
-      [internalGroqTypeReferenceTo]?: "sanity.imageAsset";
-    };
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    alt?: string;
-    _type: "image";
-  } | null;
-} | {
-  _id: string;
-  _type: "project";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  firstName: null;
-  lastName: null;
-  email: null;
-  headLine: null;
-  shortBio: null;
-  phone: null;
-  Location: null;
-  availability: null;
-  socialLinks: null;
-  yearOfExperience: null;
-  skills: null;
-  profileImage: null;
-} | {
-  _id: string;
-  _type: "sanity.fileAsset";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  firstName: null;
-  lastName: null;
-  email: null;
-  headLine: null;
-  shortBio: null;
-  phone: null;
-  Location: null;
-  availability: null;
-  socialLinks: null;
-  yearOfExperience: null;
-  skills: null;
-  profileImage: null;
-} | {
-  _id: string;
-  _type: "sanity.imageAsset";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  firstName: null;
-  lastName: null;
-  email: null;
-  headLine: null;
-  shortBio: null;
-  phone: null;
-  Location: null;
-  availability: null;
-  socialLinks: null;
-  yearOfExperience: null;
-  skills: null;
-  profileImage: null;
-} | {
-  _id: string;
-  _type: "service";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  firstName: null;
-  lastName: null;
-  email: null;
-  headLine: null;
-  shortBio: null;
-  phone: null;
-  Location: null;
-  availability: null;
-  socialLinks: null;
-  yearOfExperience: null;
-  skills: null;
-  profileImage: null;
-} | {
-  _id: string;
-  _type: "siteSettings";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  firstName: null;
-  lastName: null;
-  email: null;
-  headLine: null;
-  shortBio: null;
-  phone: null;
-  Location: null;
-  availability: null;
-  socialLinks: Array<{
-    platform?: "facebook" | "github" | "instagram" | "linkedin" | "pinterest" | "tiktok" | "twitter" | "youtube";
-    url?: string;
-    _key: string;
-  }> | null;
-  yearOfExperience: null;
-  skills: null;
-  profileImage: null;
-} | {
-  _id: string;
-  _type: "skill";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  firstName: null;
-  lastName: null;
-  email: null;
-  headLine: null;
-  shortBio: null;
-  phone: null;
-  Location: null;
-  availability: null;
-  socialLinks: null;
-  yearOfExperience: number | null;
-  skills: null;
-  profileImage: null;
-} | {
-  _id: string;
-  _type: "socialMedia";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  firstName: null;
-  lastName: null;
-  email: null;
-  headLine: null;
-  shortBio: null;
-  phone: null;
-  Location: null;
-  availability: null;
-  socialLinks: null;
-  yearOfExperience: null;
-  skills: null;
-  profileImage: null;
-} | {
-  _id: string;
-  _type: "speaking";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  firstName: null;
-  lastName: null;
-  email: null;
-  headLine: null;
-  shortBio: null;
-  phone: null;
-  Location: null;
-  availability: null;
-  socialLinks: null;
-  yearOfExperience: null;
-  skills: null;
-  profileImage: null;
-} | {
-  _id: string;
-  _type: "testimonial";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  firstName: null;
-  lastName: null;
-  email: null;
-  headLine: null;
-  shortBio: null;
-  phone: null;
-  Location: null;
-  availability: null;
-  socialLinks: Array<{
-    platform?: "devto" | "github" | "linkedin" | "medium" | "stackoverflow" | "twitter" | "website" | "youtube";
-    url?: string;
-    _key: string;
-  }> | null;
-  yearOfExperience: null;
-  skills: null;
-  profileImage: null;
-} | null;
-
 // Source: ./components/sections/AboutSection.tsx
 // Variable: ABOUT_QUERY
 // Query: *[_id == "singleton-profile"][0]{    firstName,    lastName,    fullBio,    email,    phone,    availability,    socialLinks,    yearOfExperience,    location,    profileImage,    stats[]{        label,        value    }}
@@ -2699,7 +2211,7 @@ export type PAGE_QUERYResult = Array<{
 
 // Source: ./components/sections/ProjectSection.tsx
 // Variable: PROJECTS_QUERY
-// Query: *[_type == "project" && (!defined(visibility) || visibility == "public")] | order(featured desc, order asc) {    _id,    title,    slug,    tagline,    coverImage,    technologies[]->{        _id,        name    },    category,    liveUrl,    githubUrl,    featured}
+// Query: *[_type == "project" && (!defined(visibility) || visibility == "public")] | order(featured desc, order asc, _createdAt desc) {    _id,    title,    slug,    tagline,    coverImage,    technologies[]->{        _id,        name    },    category,    liveUrl,    githubUrl,    featured}
 export type PROJECTS_QUERYResult = Array<{
   _id: string;
   title: string | null;
@@ -2870,6 +2382,19 @@ export type TESTIMONIAL_QUERYResult = Array<{
   linkdinUrl: null;
 }>;
 
+// Source: ./lib/ai/persona.ts
+// Variable: TWIN_PROFILE_QUERY
+// Query: *[_id == "singleton-profile"][0]{  firstName, lastName, headLine}
+export type TWIN_PROFILE_QUERYResult = {
+  firstName: null;
+  lastName: null;
+  headLine: null;
+} | {
+  firstName: string | null;
+  lastName: string | null;
+  headLine: string | null;
+} | null;
+
 // Source: ./lib/site.ts
 // Variable: SEO_QUERY
 // Query: {  "profile": *[_id == "singleton-profile"][0]{    firstName, lastName, headLine, shortBio, email, Location,    socialLinks, profileImage  },  "settings": *[_id == "singleton-siteSettings"][0]{    siteTitle, siteDescription, siteKeywords  }}
@@ -2975,7 +2500,6 @@ declare module "@sanity/client" {
     "*[_type == \"project\" && slug.current == $slug && (!defined(visibility) || visibility == \"public\")][0]{\n  title, tagline, coverImage\n}": PROJECT_META_QUERYResult;
     "*[_id == \"singleton-profile\"][0]{\n    email,\n    phone,\n    socialLinks\n}": FLOATING_DOCK_QUERYResult;
     "*[_id == \"singleton-homePage\"][0]{\n    sections[]{ section, enabled }\n}": HOME_PAGE_QUERYResult;
-    "*[_id == \"singleton-profile\"][0]{\n    _id,\n    _type,\n    _createdAt,\n    _updatedAt,\n    _rev,\n    firstName,\n    lastName,\n    email,\n    headLine,\n    shortBio,\n    phone,\n    Location,\n    availability,\n    socialLinks,\n    yearOfExperience,\n    skills,\n    profileImage,\n    \n}": CHAT_WRAPPER_PROFILE_QUERYResult;
     "*[_id == \"singleton-profile\"][0]{\n    firstName,\n    lastName,\n    fullBio,\n    email,\n    phone,\n    availability,\n    socialLinks,\n    yearOfExperience,\n    location,\n    profileImage,\n    stats[]{\n        label,\n        value\n    }\n}": ABOUT_QUERYResult;
     "*[_type == \"achievement\"] | order(achievementDate desc) {\n    _id,\n    title,\n    description,\n    achievementDate,\n    issuer,\n    category,\n    achievementImage,\n    featured\n}": ACHIEVEMENTS_QUERYResult;
     "*[_type == \"article\"] | order(publishedAt desc) {\n    _id,\n    title,\n    slug,\n    publishedAt\n}": ARTICLE_QUERYResult;
@@ -2992,13 +2516,14 @@ declare module "@sanity/client" {
     "*[_type == \"navigation\" && status == \"active\"] {\n    _id,\n    title,\n    items[] {\n        title,\n        url,\n        external,\n        newTab,\n        subItems[] {\n            title,\n            url\n        }\n    }\n}": NAVIGATION_QUERYResult;
     "*[_type == \"openSource\"] {\n    _id,\n    title,\n    repoUrl,\n    description\n}": OPEN_SOURCE_QUERYResult;
     "*[_type == \"page\"] {\n    _id,\n    title,\n    slug\n}": PAGE_QUERYResult;
-    "*[_type == \"project\" && (!defined(visibility) || visibility == \"public\")] | order(featured desc, order asc) {\n    _id,\n    title,\n    slug,\n    tagline,\n    coverImage,\n    technologies[]->{\n        _id,\n        name\n    },\n    category,\n    liveUrl,\n    githubUrl,\n    featured\n}": PROJECTS_QUERYResult;
+    "*[_type == \"project\" && (!defined(visibility) || visibility == \"public\")] | order(featured desc, order asc, _createdAt desc) {\n    _id,\n    title,\n    slug,\n    tagline,\n    coverImage,\n    technologies[]->{\n        _id,\n        name\n    },\n    category,\n    liveUrl,\n    githubUrl,\n    featured\n}": PROJECTS_QUERYResult;
     "*[_type == \"service\" && status == \"active\"] | order(order asc) {\n    _id,\n    title,\n    excerpt,\n    description,\n    icon,\n    category,\n    price,\n    duration,\n    features,\n    featured\n}": SERVICES_QUERYResult;
     "*[_type == \"siteSettings\"][0] {\n    siteTitle,\n    siteDescription,\n    logo,\n    contactInfo,\n    footerSettings\n}": SITE_SETTINGS_QUERYResult;
     "*[_type == \"skill\"] {\n    _id,\n    name,\n    category,\n    percentage,\n    \"icon\": icon.asset->url,\n    \"experiences\": *[_type == \"experience\" && !(_id in path(\"drafts.**\")) && references(^._id)]{\n      startDate, endDate, current\n    },\n    \"projectCount\": count(*[_type == \"project\" && !(_id in path(\"drafts.**\")) && references(^._id)])\n}": SKILLS_QUERYResult;
     "*[_type == \"socialMedia\"] {\n    _id,\n    platform,\n    handle,\n    url\n}": SOCIAL_MEDIA_QUERYResult;
     "*[_type == \"speaking\"] | order(date desc) {\n    _id,\n    title,\n    event,\n    date,\n    description\n}": SPEAKING_QUERYResult;
     "*[_type == \"testimonial\"] | order(isFeatured desc) {\n    _id,\n    name,\n    role,\n    company,\n    date,\n    avatar,\n    content,\n    rating,\n    companyLogo,\n    linkdinUrl\n}": TESTIMONIAL_QUERYResult;
+    "*[_id == \"singleton-profile\"][0]{\n  firstName, lastName, headLine\n}": TWIN_PROFILE_QUERYResult;
     "{\n  \"profile\": *[_id == \"singleton-profile\"][0]{\n    firstName, lastName, headLine, shortBio, email, Location,\n    socialLinks, profileImage\n  },\n  \"settings\": *[_id == \"singleton-siteSettings\"][0]{\n    siteTitle, siteDescription, siteKeywords\n  }\n}": SEO_QUERYResult;
   }
 }

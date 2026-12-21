@@ -1,24 +1,17 @@
-import {
-  ClerkProvider,
-  SignedIn,
-  SignedOut,
-  SignInButton,
-  SignUpButton,
-  UserButton,
-} from "@clerk/nextjs";
+import { ClerkProvider, SignedIn, UserButton } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "../globals.css";
-import { SanityLive } from "@/sanity/lib/live";
-import { DisableDraftMode } from "@/components/DisableDraftMode";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { draftMode } from "next/headers";
+import { VisualEditing } from "next-sanity";
 import { AppSidebar } from "@/components/app-sidebar";
+import { ModeToggle } from "@/components/DarkModeToggle";
+import { DisableDraftMode } from "@/components/DisableDraftMode";
 import SidebarToggle from "@/components/SidebarToggle";
 import { ThemeProvider } from "@/components/theme-provider";
-import { ModeToggle } from "@/components/DarkModeToggle";
-import { VisualEditing } from "next-sanity";
-import { draftMode } from "next/headers";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { getSeoData, SITE_URL } from "@/lib/site";
+import { SanityLive } from "@/sanity/lib/live";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -55,9 +48,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 import { defineQuery } from "next-sanity";
-import { sanityFetch } from "@/sanity/lib/live";
-import Script from "next/script";
 import { FloatingDock } from "@/components/FloatingDock";
+import { sanityFetch } from "@/sanity/lib/live";
 
 const USER_QUERY = defineQuery(`*[_id == "singleton-profile"][0]{
     firstName,
@@ -109,10 +101,6 @@ export default async function RootLayout({
             disableTransitionOnChange
           >
             <SidebarProvider>
-              <Script
-                src="https://cdn.platform.openai.com/deployments/chatkit/chatkit.js"
-                strategy="lazyOnload"
-              />
               <SidebarInset>{children} </SidebarInset>
               <AppSidebar side="right" user={user} chatProfile={chatProfile} />
 
