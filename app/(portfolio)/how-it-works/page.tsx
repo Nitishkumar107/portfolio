@@ -69,7 +69,7 @@ const CHOICES = [
   ],
   [
     "What happens when the GPU box is off?",
-    "The site is static-first: everything except the AI features keeps working, and the twin shows an offline status with the contact form.",
+    "The site is static-first: everything except the AI features keeps working. The chat offers a small model (Qwen2.5 1.5B) that runs on your own GPU through WebGPU, grounded on this site's public content, and your messages never leave your browser. Without WebGPU, it points you to the contact form.",
   ],
   [
     "Does it keep my data?",

@@ -124,6 +124,14 @@ owner only (everyone else gets a 404).
   arithmetic slip. Uploads are shrunk in the browser and read in memory, never stored. The same
   manager re-pins the current chat model every minute, because Ollama's `/v1` endpoint resets
   keep-alive to 5 minutes on each call. `MODEL_SWAP_ENABLED=false` turns the demo off.
+- **Browser fallback** (`lib/ai/browserTwin.ts`): when `/api/ai/health` says the gateway is offline,
+  the chat offers to run Qwen2.5 1.5B in the visitor's browser with WebLLM (WebGPU, in a Web Worker;
+  about 900 MB the first time, then cached by the browser). It is grounded on `/api/ai/knowledge`, a
+  pack built from Sanity with only public content (no `aiNotes`, no twin-only or hidden projects, no
+  confidential client names), searched with BM25 in the browser. Harmful requests get the fixed
+  refusal from a keyword check before the model, as there is no Llama Guard in the browser. The chat
+  switches back to the GPU twin as soon as the gateway is reachable. `?ai=browser` tries it while the
+  gateway is up (`&model=<id>` compares other small models).
 - **Idle-time jobs** (`gateway/jobs.py`): run only after `IDLE_AFTER_S` (default 600 s) with no visitor
   requests and no voice call, use the GPU at the lowest priority, and stop at their next checkpoint
   when a visitor arrives (retried in the next quiet window). *Content re-index* (6 h) catches Sanity

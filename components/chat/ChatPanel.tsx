@@ -1,21 +1,32 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport, type UIMessage } from "ai";
+import { type ChatTransport, DefaultChatTransport, type UIMessage } from "ai";
 import {
   ArrowUp,
   Bot,
+  Cpu,
   PanelRightClose,
   Phone,
   RotateCcw,
   Square,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  BROWSER_MODEL_LABEL,
+  BrowserTwinTransport,
+  DOWNLOAD_MB,
+  type LoadProgress,
+  loadEngine,
+  loadKnowledge,
+  webGpuAvailable,
+} from "@/lib/ai/browserTwin";
 import { useSidebar } from "../ui/sidebar";
 import { VoiceCallDialog } from "../voice/VoiceCallDialog";
 import { ChatMarkdown } from "./ChatMarkdown";
 
-type Status = "checking" | "online" | "busy" | "offline";
+type Status = "checking" | "online" | "busy" | "offline" | "browser";
+type Mode = "server" | "loading" | "browser";
 
 const SUGGESTIONS = [
   {
@@ -43,7 +54,14 @@ function useTwinStatus(): Status {
   const [status, setStatus] = useState<Status>("checking");
   useEffect(() => {
     let alive = true;
+    // ?ai=browser tries the in-browser fallback even while the GPU box is up
+    const forced =
+      new URLSearchParams(window.location.search).get("ai") === "browser";
     const check = async () => {
+      if (forced) {
+        setStatus("offline");
+        return;
+      }
       try {
         const res = await fetch("/api/ai/health", { cache: "no-store" });
         const data = (await res.json()) as { status: string; busy?: boolean };
@@ -75,6 +93,7 @@ function StatusPill({ status }: { status: Status }) {
     online: ["bg-emerald-500", "Online · local GPU"],
     busy: ["bg-amber-500", "Busy · queued"],
     offline: ["bg-rose-500", "Offline"],
+    browser: ["bg-sky-500", `In your browser · ${BROWSER_MODEL_LABEL}`],
   };
   const [dot, label] = styles[status];
   return (
@@ -118,22 +137,57 @@ export default function ChatPanel({
   firstName?: string | null;
 }) {
   const { toggleSidebar } = useSidebar();
-  const status = useTwinStatus();
+  const serverStatus = useTwinStatus();
+  const [mode, setMode] = useState<Mode>("server");
+  const [progress, setProgress] = useState<LoadProgress | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const modeRef = useRef<Mode>("server");
+  // The GPU twin is better: switch back to it as soon as it is reachable again
+  const browser = mode === "browser" && serverStatus === "offline";
+  modeRef.current = browser ? "browser" : "server";
+  const status: Status = browser ? "browser" : serverStatus;
   const [input, setInput] = useState("");
   const [calling, setCalling] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const transport = useMemo(
-    () =>
-      new DefaultChatTransport({
-        api: "/api/ai/chat",
-        // On a pitch page (/for/<slug>) the twin is primed with that company's context
-        body: () => ({
-          pitch: window.location.pathname.match(/^\/for\/([a-z0-9-]+)/)?.[1],
-        }),
+  const transport = useMemo<ChatTransport<UIMessage>>(() => {
+    const server = new DefaultChatTransport({
+      api: "/api/ai/chat",
+      // On a pitch page (/for/<slug>) the twin is primed with that company's context
+      body: () => ({
+        pitch: window.location.pathname.match(/^\/for\/([a-z0-9-]+)/)?.[1],
       }),
-    [],
-  );
+    });
+    const local = new BrowserTwinTransport();
+    // Each message goes to whichever twin is active when it is sent
+    return {
+      sendMessages: (o) =>
+        modeRef.current === "browser"
+          ? local.sendMessages(o)
+          : server.sendMessages(o),
+      reconnectToStream: (o) =>
+        modeRef.current === "browser"
+          ? local.reconnectToStream()
+          : server.reconnectToStream(o),
+    };
+  }, []);
+
+  const startBrowserTwin = async () => {
+    setMode("loading");
+    setLoadError(null);
+    setProgress({ progress: 0, text: "Starting…" });
+    try {
+      await Promise.all([loadKnowledge(), loadEngine(setProgress)]);
+      setMode("browser");
+    } catch (e) {
+      setMode("server");
+      setLoadError(
+        e instanceof Error && e.message.length < 160
+          ? e.message
+          : "The in-browser model couldn't start on this device.",
+      );
+    }
+  };
   const {
     messages,
     sendMessage,
@@ -149,6 +203,7 @@ export default function ChatPanel({
   const name = firstName || "me";
   const working = chatStatus === "submitted" || chatStatus === "streaming";
   const offline = status === "offline";
+  const canRunLocally = webGpuAvailable();
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: scroll whenever new content arrives
   useEffect(() => {
@@ -182,7 +237,7 @@ export default function ChatPanel({
         <button
           type="button"
           onClick={() => setCalling(true)}
-          disabled={offline}
+          disabled={offline || browser}
           className="rounded-md p-1.5 text-muted-foreground hover:bg-sidebar-accent hover:text-foreground disabled:opacity-40"
           aria-label="Start a voice call"
           title="Talk instead of typing"
@@ -285,13 +340,56 @@ export default function ChatPanel({
           </output>
         )}
 
-        {(error || offline) && (
-          <div className="space-y-2 rounded-lg border border-rose-500/30 bg-rose-500/5 p-3 text-xs">
+        {offline && !error && mode === "server" && (
+          <div className="space-y-2 rounded-lg border border-sky-500/30 bg-sky-500/5 p-3 text-xs">
             <p>
-              {error
-                ? friendlyError(error)
-                : "My AI twin runs on my own GPU and is offline right now."}
+              My AI twin runs on my own GPU, which is offline right now.
+              {canRunLocally
+                ? ` You can still chat: a small model (${BROWSER_MODEL_LABEL}) can run on your device instead. It's about ${DOWNLOAD_MB} MB the first time, then cached, and your messages never leave your browser.`
+                : " Your browser doesn't support WebGPU, so the in-browser twin can't run here."}
             </p>
+            {loadError && (
+              <p className="text-rose-600 dark:text-rose-400">{loadError}</p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              {canRunLocally && (
+                <button
+                  type="button"
+                  onClick={startBrowserTwin}
+                  className="inline-flex items-center gap-1 rounded-md bg-sky-600 px-2 py-1 text-white hover:bg-sky-700"
+                >
+                  <Cpu className="size-3" /> Run it in my browser
+                </button>
+              )}
+              <a
+                href="#contact"
+                className="rounded-md border px-2 py-1 hover:bg-background"
+              >
+                Leave a message
+              </a>
+            </div>
+          </div>
+        )}
+
+        {mode === "loading" && progress && (
+          <div className="space-y-2 rounded-lg border border-sky-500/30 bg-sky-500/5 p-3 text-xs">
+            <p className="font-medium">
+              Loading {BROWSER_MODEL_LABEL} into your GPU…{" "}
+              {Math.round(progress.progress * 100)}%
+            </p>
+            <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-full rounded-full bg-sky-500 transition-all"
+                style={{ width: `${Math.max(2, progress.progress * 100)}%` }}
+              />
+            </div>
+            <p className="truncate text-muted-foreground">{progress.text}</p>
+          </div>
+        )}
+
+        {error && (
+          <div className="space-y-2 rounded-lg border border-rose-500/30 bg-rose-500/5 p-3 text-xs">
+            <p>{friendlyError(error)}</p>
             <div className="flex gap-2">
               {error && !offline && (
                 <button
@@ -335,7 +433,11 @@ export default function ChatPanel({
             maxLength={MAX_CHARS}
             disabled={offline}
             placeholder={
-              offline ? "AI twin is offline" : `Ask ${name}'s AI twin…`
+              offline
+                ? mode === "loading"
+                  ? "Loading the in-browser model…"
+                  : "AI twin is offline"
+                : `Ask ${name}'s AI twin…`
             }
             aria-label="Message"
             className="max-h-32 min-h-[1.75rem] flex-1 resize-none bg-transparent py-1 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
@@ -361,8 +463,9 @@ export default function ChatPanel({
           )}
         </div>
         <p className="px-1 pt-1.5 text-[10px] leading-snug text-muted-foreground">
-          Runs fully on {name}&apos;s own GPU: no third-party AI APIs. Answers
-          come from this site&apos;s content and can be wrong.
+          {browser
+            ? `Running on your device with a small model: less accurate than ${name}'s GPU twin. Answers come from this site's public content and can be wrong.`
+            : `Runs fully on ${name}'s own GPU: no third-party AI APIs. Answers come from this site's content and can be wrong.`}
         </p>
       </form>
       <VoiceCallDialog

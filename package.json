@@ -14,6 +14,7 @@
     "@ai-sdk/openai-compatible": "^3.0.110",
     "@ai-sdk/react": "^4.0.212",
     "@clerk/nextjs": "^6.35.2",
+    "@mlc-ai/web-llm": "^0.2.89",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@radix-ui/react-collapsible": "^1.1.12",
     "@radix-ui/react-dialog": "^1.1.15",
