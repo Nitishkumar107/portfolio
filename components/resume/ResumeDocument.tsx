@@ -169,6 +169,15 @@ export function ResumeDocument({
           <Text style={styles.summary}>{pdfText(data.summary)}</Text>
         )}
 
+        {/* Highlights (profile → Résumé Highlights) */}
+        {data.highlights.length > 0 && (
+          <Section title="Key Highlights">
+            {data.highlights.map((h) => (
+              <Bullet key={h}>{h}</Bullet>
+            ))}
+          </Section>
+        )}
+
         {/* Experience */}
         {data.experiences.length > 0 && (
           <Section title="Experience">

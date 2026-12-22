@@ -76,6 +76,34 @@ export default defineType({
     }),
 
     defineField({
+      name: "resumeHeadline",
+      title: "Résumé Headline",
+      type: "string",
+      description:
+        "Printed under your name on the PDF résumé. Leave empty to use the Professional Headline.",
+    }),
+
+    defineField({
+      name: "resumeSummary",
+      title: "Résumé Summary",
+      type: "text",
+      rows: 4,
+      description:
+        "Summary paragraph on the PDF résumé. Leave empty to use the Short Bio.",
+      validation: (Rule) => Rule.max(700),
+    }),
+
+    defineField({
+      name: "resumeHighlights",
+      title: "Résumé Highlights",
+      type: "array",
+      of: [{ type: "string" }],
+      description:
+        "Your strongest results, printed near the top of the PDF résumé (up to 6).",
+      validation: (Rule) => Rule.max(6),
+    }),
+
+    defineField({
       name: "profileImage",
       title: "Profile Image",
       type: "image",

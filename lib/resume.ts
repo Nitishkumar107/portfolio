@@ -5,12 +5,14 @@ import { client } from "@/sanity/lib/client";
 // updates the PDF automatically.
 const RESUME_QUERY = `{
   "profile": *[_id == "singleton-profile"][0]{
-    firstName, lastName, headLine, shortBio, email, phone, Location, socialLinks
+    firstName, lastName, headLine, shortBio, resumeHeadline, resumeSummary, resumeHighlights,
+    email, phone, Location, socialLinks
   },
   "experiences": *[_type == "experience"] | order(coalesce(current, false) desc, startDate desc){
     _id, company, position, location, startDate, endDate, current,
     "description": pt::text(description),
-    responsibilities, achievements
+    responsibilities, achievements,
+    "techNames": technologies[]->name
   },
   "projects": *[_type == "project" && (!defined(visibility) || visibility == "public")]
     | order(featured desc, order asc, _createdAt desc)[0...6]{
@@ -43,6 +45,9 @@ type RawResume = {
     lastName?: string;
     headLine?: string;
     shortBio?: string;
+    resumeHeadline?: string;
+    resumeSummary?: string;
+    resumeHighlights?: string[];
     email?: string;
     phone?: string;
     Location?: string;
@@ -56,6 +61,7 @@ type RawResume = {
     description?: string;
     responsibilities?: string[];
     achievements?: string[];
+    techNames?: (string | null)[] | null;
   })[];
   projects: {
     _id: string;
@@ -83,7 +89,7 @@ type RawResume = {
 };
 
 const CATEGORY_LABELS: Record<string, string> = {
-  "ai-ml": "AI / LLM",
+  "ai-ml": "Generative AI & ML",
   backend: "Backend",
   frontend: "Frontend",
   database: "Data",
@@ -98,6 +104,15 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 const MAX_SKILLS_PER_GROUP = 8;
+
+// The résumé is GenAI-focused: its skills come first and get more room, and jobs
+// without GenAI work are kept short.
+const FOCUS_GROUP = "Generative AI & ML";
+const MAX_FOCUS_SKILLS = 14;
+const MAX_HIGHLIGHTS = 6;
+const MAX_OTHER_JOB_BULLETS = 3;
+const GENAI_SKILL =
+  /\b(gen ?ai|generative|llms?|rag|retrieval-augmented|mcp|agents?)\b/i;
 
 export type ResumeData = Awaited<ReturnType<typeof getResumeData>>;
 
@@ -126,29 +141,44 @@ export async function getResumeData() {
       label,
       items: items
         .sort((a, b) => b.score - a.score)
-        .slice(0, MAX_SKILLS_PER_GROUP)
+        .slice(
+          0,
+          label === FOCUS_GROUP ? MAX_FOCUS_SKILLS : MAX_SKILLS_PER_GROUP,
+        )
         .map((i) => i.name),
       weight: items.reduce((sum, i) => sum + i.score, 0),
     }))
-    .sort((a, b) => b.weight - a.weight);
+    .sort(
+      (a, b) =>
+        Number(b.label === FOCUS_GROUP) - Number(a.label === FOCUS_GROUP) ||
+        b.weight - a.weight,
+    );
 
   const p = raw.profile ?? {};
   const links = p.socialLinks ?? {};
   return {
     name: [p.firstName, p.lastName].filter(Boolean).join(" ").trim(),
-    headline: p.headLine?.trim(),
-    summary: p.shortBio?.trim(),
+    headline: (p.resumeHeadline || p.headLine)?.trim(),
+    summary: (p.resumeSummary || p.shortBio)?.trim(),
+    highlights: (p.resumeHighlights ?? [])
+      .map((h) => h?.trim())
+      .filter(Boolean)
+      .slice(0, MAX_HIGHLIGHTS) as string[],
     contact: [p.email, p.phone, p.Location].filter(Boolean) as string[],
     links: [links.website, links.linkedin, links.github].filter(
       Boolean,
     ) as string[],
-    experiences: raw.experiences.map((e) => ({
-      ...e,
+    experiences: raw.experiences.map(({ techNames, ...e }) => {
       // Prefer real bullets; stub bullets ("Anomaly Detection") lose to the written description
-      bullets:
+      const bullets =
         [e.achievements, e.responsibilities].find(isSubstantial) ??
-        (e.description ? [] : (e.achievements ?? e.responsibilities ?? [])),
-    })),
+        (e.description ? [] : (e.achievements ?? e.responsibilities ?? []));
+      const genai = (techNames ?? []).some((n) => n && GENAI_SKILL.test(n));
+      return {
+        ...e,
+        bullets: genai ? bullets : bullets.slice(0, MAX_OTHER_JOB_BULLETS),
+      };
+    }),
     projects: raw.projects.map((pr) => ({
       ...pr,
       // Never print a confidential client's name
