@@ -268,8 +268,6 @@ export function loadEngine(onProgress?: (p: LoadProgress) => void) {
   return enginePromise;
 }
 
-export const engineStarted = () => enginePromise !== null;
-
 const textOf = (m: UIMessage) =>
   m.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
 

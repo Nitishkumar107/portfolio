@@ -659,6 +659,9 @@ export type Profile = {
     _type: "block";
     _key: string;
   }>;
+  resumeHeadline?: string;
+  resumeSummary?: string;
+  resumeHighlights?: Array<string>;
   profileImage?: {
     asset?: {
       _ref: string;
@@ -1794,54 +1797,6 @@ export type ACHIEVEMENTS_QUERYResult = Array<{
   featured: boolean | null;
 }>;
 
-// Source: ./components/sections/ArticleSection.tsx
-// Variable: ARTICLE_QUERY
-// Query: *[_type == "article"] | order(publishedAt desc) {    _id,    title,    slug,    publishedAt}
-export type ARTICLE_QUERYResult = Array<{
-  _id: string;
-  title: string | null;
-  slug: Slug | null;
-  publishedAt: string | null;
-}>;
-
-// Source: ./components/sections/AuthorSection.tsx
-// Variable: AUTHOR_QUERY
-// Query: *[_type == "author"] {    _id,    name,    bio,    image}
-export type AUTHOR_QUERYResult = Array<{
-  _id: string;
-  name: string | null;
-  bio: Array<{
-    children?: Array<{
-      marks?: Array<string>;
-      text?: string;
-      _type: "span";
-      _key: string;
-    }>;
-    style?: "blockquote" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "normal";
-    listItem?: "bullet" | "number";
-    markDefs?: Array<{
-      href?: string;
-      _type: "link";
-      _key: string;
-    }>;
-    level?: number;
-    _type: "block";
-    _key: string;
-  }> | null;
-  image: {
-    asset?: {
-      _ref: string;
-      _type: "reference";
-      _weak?: boolean;
-      [internalGroqTypeReferenceTo]?: "sanity.imageAsset";
-    };
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  } | null;
-}>;
-
 // Source: ./components/sections/BlogSection.tsx
 // Variable: BLOG_QUERY
 // Query: *[_type == "blog" && status == "published"] | order(publishedAt desc)[0...3] {    _id,    title,    slug,    excerpt,    publishedAt,    coverImage,    readTime,    "authorName": author->name,    "authorImage": author->image,    "categories": categories[]->title}
@@ -1878,15 +1833,6 @@ export type BLOG_QUERYResult = Array<{
     _type: "image";
   } | null;
   categories: Array<string | null> | null;
-}>;
-
-// Source: ./components/sections/CategorySection.tsx
-// Variable: CATEGORY_QUERY
-// Query: *[_type == "category"] {    _id,    title,    slug}
-export type CATEGORY_QUERYResult = Array<{
-  _id: string;
-  title: string | null;
-  slug: Slug | null;
 }>;
 
 // Source: ./components/sections/CertificationSection.tsx
@@ -2172,24 +2118,6 @@ export type MENTORSHIP_QUERYResult = Array<{
   link: string | null;
 }>;
 
-// Source: ./components/sections/NavigationSection.tsx
-// Variable: NAVIGATION_QUERY
-// Query: *[_type == "navigation" && status == "active"] {    _id,    title,    items[] {        title,        url,        external,        newTab,        subItems[] {            title,            url        }    }}
-export type NAVIGATION_QUERYResult = Array<{
-  _id: string;
-  title: string | null;
-  items: Array<{
-    title: string | null;
-    url: string | null;
-    external: boolean | null;
-    newTab: boolean | null;
-    subItems: Array<{
-      title: string | null;
-      url: string | null;
-    }> | null;
-  }> | null;
-}>;
-
 // Source: ./components/sections/OpenSourceSection.tsx
 // Variable: OPEN_SOURCE_QUERY
 // Query: *[_type == "openSource"] {    _id,    title,    repoUrl,    description}
@@ -2200,18 +2128,9 @@ export type OPEN_SOURCE_QUERYResult = Array<{
   description: string | null;
 }>;
 
-// Source: ./components/sections/PageSection.tsx
-// Variable: PAGE_QUERY
-// Query: *[_type == "page"] {    _id,    title,    slug}
-export type PAGE_QUERYResult = Array<{
-  _id: string;
-  title: string | null;
-  slug: Slug | null;
-}>;
-
 // Source: ./components/sections/ProjectSection.tsx
 // Variable: PROJECTS_QUERY
-// Query: *[_type == "project" && (!defined(visibility) || visibility == "public")] | order(featured desc, order asc, _createdAt desc) {    _id,    title,    slug,    tagline,    coverImage,    technologies[]->{        _id,        name    },    category,    liveUrl,    githubUrl,    featured}
+// Query: *[_type == "project" && (!defined(visibility) || visibility == "public")] | order(featured desc, order asc, _createdAt desc) {    _id,    title,    slug,    tagline,    coverImage,    technologies[]->{        _id,        name    },    category,    liveUrl,    githubUrl,    featured,    role,    duration,    "company": company->company,    "client": select(confidential == true => null, client),    problem,    "solutionText": pt::text(solution),    results[]{ _key, metric, value, context },    stackGroups[]{ _key, label, items },    highlights,    architecture}
 export type PROJECTS_QUERYResult = Array<{
   _id: string;
   title: string | null;
@@ -2238,6 +2157,25 @@ export type PROJECTS_QUERYResult = Array<{
   liveUrl: string | null;
   githubUrl: string | null;
   featured: boolean | null;
+  role: string | null;
+  duration: string | null;
+  company: string | null;
+  client: null | string;
+  problem: string | null;
+  solutionText: string;
+  results: Array<{
+    _key: string;
+    metric: string | null;
+    value: string | null;
+    context: string | null;
+  }> | null;
+  stackGroups: Array<{
+    _key: string;
+    label: string | null;
+    items: Array<string> | null;
+  }> | null;
+  highlights: Array<string> | null;
+  architecture: string | null;
 }>;
 
 // Source: ./components/sections/ServiceSection.tsx
@@ -2284,39 +2222,6 @@ export type SERVICES_QUERYResult = Array<{
   featured: boolean | null;
 }>;
 
-// Source: ./components/sections/SiteSettingsSection.tsx
-// Variable: SITE_SETTINGS_QUERY
-// Query: *[_type == "siteSettings"][0] {    siteTitle,    siteDescription,    logo,    contactInfo,    footerSettings}
-export type SITE_SETTINGS_QUERYResult = {
-  siteTitle: string | null;
-  siteDescription: string | null;
-  logo: {
-    asset?: {
-      _ref: string;
-      _type: "reference";
-      _weak?: boolean;
-      [internalGroqTypeReferenceTo]?: "sanity.imageAsset";
-    };
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  } | null;
-  contactInfo: {
-    email?: string;
-    phone?: string;
-    address?: string;
-  } | null;
-  footerSettings: {
-    copyrightText?: string;
-    footerLinks?: Array<{
-      title?: string;
-      url?: string;
-      _key: string;
-    }>;
-  } | null;
-} | null;
-
 // Source: ./components/sections/SkillSection.tsx
 // Variable: SKILLS_QUERY
 // Query: *[_type == "skill"] {    _id,    name,    category,    percentage,    "icon": icon.asset->url,    "experiences": *[_type == "experience" && !(_id in path("drafts.**")) && references(^._id)]{      startDate, endDate, current    },    "projectCount": count(*[_type == "project" && !(_id in path("drafts.**")) && references(^._id)])}
@@ -2332,16 +2237,6 @@ export type SKILLS_QUERYResult = Array<{
     current: boolean | null;
   }>;
   projectCount: number;
-}>;
-
-// Source: ./components/sections/SocialMediaSection.tsx
-// Variable: SOCIAL_MEDIA_QUERY
-// Query: *[_type == "socialMedia"] {    _id,    platform,    handle,    url}
-export type SOCIAL_MEDIA_QUERYResult = Array<{
-  _id: string;
-  platform: string | null;
-  handle: string | null;
-  url: string | null;
 }>;
 
 // Source: ./components/sections/SpeakingSection.tsx
@@ -2381,19 +2276,6 @@ export type TESTIMONIAL_QUERYResult = Array<{
   companyLogo: null;
   linkdinUrl: null;
 }>;
-
-// Source: ./lib/ai/persona.ts
-// Variable: TWIN_PROFILE_QUERY
-// Query: *[_id == "singleton-profile"][0]{  firstName, lastName, headLine}
-export type TWIN_PROFILE_QUERYResult = {
-  firstName: null;
-  lastName: null;
-  headLine: null;
-} | {
-  firstName: string | null;
-  lastName: string | null;
-  headLine: string | null;
-} | null;
 
 // Source: ./lib/site.ts
 // Variable: SEO_QUERY
@@ -2502,10 +2384,7 @@ declare module "@sanity/client" {
     "*[_id == \"singleton-homePage\"][0]{\n    sections[]{ section, enabled }\n}": HOME_PAGE_QUERYResult;
     "*[_id == \"singleton-profile\"][0]{\n    firstName,\n    lastName,\n    fullBio,\n    email,\n    phone,\n    availability,\n    socialLinks,\n    yearOfExperience,\n    location,\n    profileImage,\n    stats[]{\n        label,\n        value\n    }\n}": ABOUT_QUERYResult;
     "*[_type == \"achievement\"] | order(achievementDate desc) {\n    _id,\n    title,\n    description,\n    achievementDate,\n    issuer,\n    category,\n    achievementImage,\n    featured\n}": ACHIEVEMENTS_QUERYResult;
-    "*[_type == \"article\"] | order(publishedAt desc) {\n    _id,\n    title,\n    slug,\n    publishedAt\n}": ARTICLE_QUERYResult;
-    "*[_type == \"author\"] {\n    _id,\n    name,\n    bio,\n    image\n}": AUTHOR_QUERYResult;
     "*[_type == \"blog\" && status == \"published\"] | order(publishedAt desc)[0...3] {\n    _id,\n    title,\n    slug,\n    excerpt,\n    publishedAt,\n    coverImage,\n    readTime,\n    \"authorName\": author->name,\n    \"authorImage\": author->image,\n    \"categories\": categories[]->title\n}": BLOG_QUERYResult;
-    "*[_type == \"category\"] {\n    _id,\n    title,\n    slug\n}": CATEGORY_QUERYResult;
     "*[_type == \"certification\"] | order(issueDate desc) {\n    _id,\n    title,\n    issuer,\n    issueDate,\n    expirationDate,\n    credentialId,\n    credentialUrl,\n    description,\n    certificationImage\n}": CERTIFICATIONS_QUERYResult;
     "*[_type == \"contact\"][0]{\n    email,\n    phone,\n    address,\n    socialLinks\n}": CONTACT_SECTION_QUERYResult;
     "*[_type == \"contribution\"] {\n    _id,\n    title,\n    description,\n    link\n}": CONTRIBUTION_QUERYResult;
@@ -2513,17 +2392,12 @@ declare module "@sanity/client" {
     "*[_type == \"experience\"] | order(startDate desc) {\n    _id,\n    company,\n    position,\n    employmentType,\n    location,\n    startDate,\n    endDate,\n    current,\n    description,\n    responsibilities,\n    achievements,\n    technologies[]->{\n        _id,\n        name\n    },\n    companyLogo\n}": EXPERIENCE_QUERYResult;
     "*[_id == \"singleton-profile\"][0]{\n    firstName,\n    lastName,\n    headLine,\n    headlineStaticText,\n    headlineAnimatedWords,\n    headLineAnimationDuration,\n    shortBio,\n    email,\n    phone,\n    Location,\n    availability,\n    socialLinks,\n    yearOfExperience,\n    profileImage,\n    \"experienceRanges\": *[_type == \"experience\"]{ startDate, endDate, current }\n}": HERO_QUERYResult;
     "*[_type == \"mentorship\"] {\n    _id,\n    title,\n    description,\n    link\n}": MENTORSHIP_QUERYResult;
-    "*[_type == \"navigation\" && status == \"active\"] {\n    _id,\n    title,\n    items[] {\n        title,\n        url,\n        external,\n        newTab,\n        subItems[] {\n            title,\n            url\n        }\n    }\n}": NAVIGATION_QUERYResult;
     "*[_type == \"openSource\"] {\n    _id,\n    title,\n    repoUrl,\n    description\n}": OPEN_SOURCE_QUERYResult;
-    "*[_type == \"page\"] {\n    _id,\n    title,\n    slug\n}": PAGE_QUERYResult;
-    "*[_type == \"project\" && (!defined(visibility) || visibility == \"public\")] | order(featured desc, order asc, _createdAt desc) {\n    _id,\n    title,\n    slug,\n    tagline,\n    coverImage,\n    technologies[]->{\n        _id,\n        name\n    },\n    category,\n    liveUrl,\n    githubUrl,\n    featured\n}": PROJECTS_QUERYResult;
+    "*[_type == \"project\" && (!defined(visibility) || visibility == \"public\")] | order(featured desc, order asc, _createdAt desc) {\n    _id,\n    title,\n    slug,\n    tagline,\n    coverImage,\n    technologies[]->{\n        _id,\n        name\n    },\n    category,\n    liveUrl,\n    githubUrl,\n    featured,\n    role,\n    duration,\n    \"company\": company->company,\n    \"client\": select(confidential == true => null, client),\n    problem,\n    \"solutionText\": pt::text(solution),\n    results[]{ _key, metric, value, context },\n    stackGroups[]{ _key, label, items },\n    highlights,\n    architecture\n}": PROJECTS_QUERYResult;
     "*[_type == \"service\" && status == \"active\"] | order(order asc) {\n    _id,\n    title,\n    excerpt,\n    description,\n    icon,\n    category,\n    price,\n    duration,\n    features,\n    featured\n}": SERVICES_QUERYResult;
-    "*[_type == \"siteSettings\"][0] {\n    siteTitle,\n    siteDescription,\n    logo,\n    contactInfo,\n    footerSettings\n}": SITE_SETTINGS_QUERYResult;
     "*[_type == \"skill\"] {\n    _id,\n    name,\n    category,\n    percentage,\n    \"icon\": icon.asset->url,\n    \"experiences\": *[_type == \"experience\" && !(_id in path(\"drafts.**\")) && references(^._id)]{\n      startDate, endDate, current\n    },\n    \"projectCount\": count(*[_type == \"project\" && !(_id in path(\"drafts.**\")) && references(^._id)])\n}": SKILLS_QUERYResult;
-    "*[_type == \"socialMedia\"] {\n    _id,\n    platform,\n    handle,\n    url\n}": SOCIAL_MEDIA_QUERYResult;
     "*[_type == \"speaking\"] | order(date desc) {\n    _id,\n    title,\n    event,\n    date,\n    description\n}": SPEAKING_QUERYResult;
     "*[_type == \"testimonial\"] | order(isFeatured desc) {\n    _id,\n    name,\n    role,\n    company,\n    date,\n    avatar,\n    content,\n    rating,\n    companyLogo,\n    linkdinUrl\n}": TESTIMONIAL_QUERYResult;
-    "*[_id == \"singleton-profile\"][0]{\n  firstName, lastName, headLine\n}": TWIN_PROFILE_QUERYResult;
     "{\n  \"profile\": *[_id == \"singleton-profile\"][0]{\n    firstName, lastName, headLine, shortBio, email, Location,\n    socialLinks, profileImage\n  },\n  \"settings\": *[_id == \"singleton-siteSettings\"][0]{\n    siteTitle, siteDescription, siteKeywords\n  }\n}": SEO_QUERYResult;
   }
 }

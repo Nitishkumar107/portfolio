@@ -44,3 +44,7 @@ next-env.d.ts
 
 # local data backups from Sanity scripts
 scripts/.skills-backup*.json
+
+# generated Sanity output
+/dist
+/.sanity
